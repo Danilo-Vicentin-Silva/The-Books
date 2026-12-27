@@ -172,6 +172,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 680,
     title: 'TheBooks Studio',
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
