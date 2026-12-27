@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { notifyLocalMutation } from '@/features/sync/localMutationTracker'
 import type {
   AgendaTask,
   AppSettings,
@@ -153,6 +154,43 @@ export class TheBooksDatabase extends Dexie {
       launchGoals: 'bookId, updatedAt',
       agendaTasks: 'id, bookId, bucket, done, dueDate, updatedAt',
     })
+
+    const contentTableNames = [
+      'books',
+      'chapters',
+      'chapterSnapshots',
+      'universeEntries',
+      'universeAssets',
+      'plotBoards',
+      'fantasyMaps',
+      'typesettingConfigs',
+      'coverDesigns',
+      'novelProjects',
+      'novelEpisodes',
+      'outlineScenes',
+      'outlineTemplates',
+      'launchGoals',
+      'agendaTasks',
+    ] as const
+
+    for (const tableName of contentTableNames) {
+      const table = this.table(tableName)
+      table.hook('creating', () => {
+        notifyLocalMutation()
+      })
+      table.hook('updating', (modifications: object) => {
+        if (tableName === 'books') {
+          const keys = Object.keys(modifications)
+          if (keys.length > 0 && keys.every((k) => k === 'lastOpenedAt')) {
+            return
+          }
+        }
+        notifyLocalMutation()
+      })
+      table.hook('deleting', () => {
+        notifyLocalMutation()
+      })
+    }
   }
 }
 

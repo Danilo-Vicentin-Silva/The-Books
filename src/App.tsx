@@ -33,12 +33,19 @@ import {
 import { SkinProvider } from '@/features/skins/SkinProvider'
 import {
   DEFAULT_DRIVE_FOLDER_NAME,
+  getDefaultDriveClientId,
   getDriveSession,
+  getSyncTimestamp,
   hasNewerRemoteBackup,
   pushBackupToDrive,
   refreshDriveRemoteMeta,
   subscribeDriveSession,
 } from '@/features/sync/googleDriveArca'
+import {
+  getLastLocalEditAt,
+  markLocalChangesSynced,
+  subscribeLocalMutation,
+} from '@/features/sync/localMutationTracker'
 import {
   TRIM_FORMATS,
   calculateSpineSpec,
@@ -335,8 +342,11 @@ function StudioContent() {
   const [initialWikiEntryId, setInitialWikiEntryId] = useState<string | null>(null)
   const [focusMode, setFocusMode] = useState(false)
   const [driveSession, setDriveSession] = useState(getDriveSession)
+  const [lastLocalEditAt, setLastLocalEditAt] = useState(getLastLocalEditAt)
+  const [driveToast, setDriveToast] = useState<string | null>(null)
 
   useEffect(() => subscribeDriveSession(setDriveSession), [])
+  useEffect(() => subscribeLocalMutation(setLastLocalEditAt), [])
 
   // Atalho global Ctrl+K / Cmd+K
   useEffect(() => {
@@ -412,15 +422,20 @@ function StudioContent() {
     return () => window.clearInterval(timer)
   }, [arcaEnabled, arcaIntervalMinutes, arcaMaxKeep])
 
-  // Sincronização automática segura com Google Drive (somente se conectado)
+  // Sincronização automática debounced (~15s após editar) com Google Drive quando conectado
   const driveAutoSync = Boolean(settings?.arcaDrive?.autoSyncOnConnect)
-  const driveClientId = settings?.arcaDrive?.clientId ?? ''
+  const driveClientId = (
+    settings?.arcaDrive?.clientId ?? getDefaultDriveClientId()
+  ).trim()
+  const hasDriveClientId = Boolean(driveClientId)
   const driveFolderName = settings?.arcaDrive?.folderName ?? DEFAULT_DRIVE_FOLDER_NAME
   const driveLastSyncAt = settings?.arcaDrive?.lastSyncAt ?? null
   const driveLastRemoteModifiedAt = settings?.arcaDrive?.lastRemoteModifiedAt ?? null
+  const hasPendingDriveChanges = lastLocalEditAt > (driveLastSyncAt ?? 0) + 1500
   useEffect(() => {
-    if (!driveSession.connected || !driveAutoSync) return
-    const timer = window.setInterval(() => {
+    if (!driveSession.connected || !driveAutoSync || !hasPendingDriveChanges) return
+    const timer = window.setTimeout(() => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return
       void (async () => {
         try {
           const remoteMeta = await refreshDriveRemoteMeta()
@@ -438,12 +453,14 @@ function StudioContent() {
             JSON.stringify(payload),
             driveFolderName,
           )
+          const syncedAt = getSyncTimestamp()
+          markLocalChangesSynced(syncedAt)
           await updateSettings({
             arcaDrive: {
               clientId: driveClientId,
               folderName: driveFolderName,
               autoSyncOnConnect: driveAutoSync,
-              lastSyncAt: Date.now(),
+              lastSyncAt: syncedAt,
               lastRemoteModifiedAt: uploaded.modifiedTime,
               lastSyncDirection: 'push',
             },
@@ -452,11 +469,13 @@ function StudioContent() {
           // Silencioso em background.
         }
       })()
-    }, 5 * 60 * 1000)
-    return () => window.clearInterval(timer)
+    }, 15_000)
+    return () => window.clearTimeout(timer)
   }, [
     driveSession.connected,
     driveAutoSync,
+    hasPendingDriveChanges,
+    lastLocalEditAt,
     driveClientId,
     driveFolderName,
     driveLastSyncAt,
@@ -567,12 +586,14 @@ function StudioContent() {
             JSON.stringify(payload),
             driveFolderName,
           )
+          const syncedAt = getSyncTimestamp()
+          markLocalChangesSynced(syncedAt)
           await updateSettings({
             arcaDrive: {
               clientId: driveClientId,
               folderName: driveFolderName,
               autoSyncOnConnect: driveAutoSync,
-              lastSyncAt: Date.now(),
+              lastSyncAt: syncedAt,
               lastRemoteModifiedAt: uploaded.modifiedTime,
               lastSyncDirection: 'push',
             },
@@ -606,6 +627,56 @@ function StudioContent() {
     URL.revokeObjectURL(url)
   }
 
+  const showDriveToast = (message: string) => {
+    setDriveToast(message)
+    window.setTimeout(() => {
+      setDriveToast((current) => (current === message ? null : current))
+    }, 2800)
+  }
+
+  const handleTopbarDriveAction = async () => {
+    if (!driveSession.connected || !hasPendingDriveChanges) {
+      setSettingsOpen(true)
+      return
+    }
+    try {
+      const remoteMeta = await refreshDriveRemoteMeta()
+      if (
+        hasNewerRemoteBackup(
+          remoteMeta,
+          driveLastSyncAt,
+          driveLastRemoteModifiedAt,
+        )
+      ) {
+        setSettingsOpen(true)
+        showDriveToast(
+          'Versão mais recente encontrada no Drive — revise antes de enviar.',
+        )
+        return
+      }
+      const payload = await exportStudioBackup()
+      const uploaded = await pushBackupToDrive(
+        JSON.stringify(payload),
+        driveFolderName,
+      )
+      const syncedAt = getSyncTimestamp()
+      markLocalChangesSynced(syncedAt)
+      await updateSettings({
+        arcaDrive: {
+          clientId: driveClientId,
+          folderName: driveFolderName,
+          autoSyncOnConnect: driveAutoSync,
+          lastSyncAt: syncedAt,
+          lastRemoteModifiedAt: uploaded.modifiedTime,
+          lastSyncDirection: 'push',
+        },
+      })
+      showDriveToast('Sincronizado com o Google Drive')
+    } catch {
+      setSettingsOpen(true)
+    }
+  }
+
   const isInFocus =
     focusMode && Boolean(activeBook) && effectiveSection === 'manuscript'
 
@@ -621,6 +692,9 @@ function StudioContent() {
       focusMode={isInFocus}
       driveConnected={driveSession.connected}
       driveSyncing={driveSession.status === 'syncing'}
+      hasDriveClientId={hasDriveClientId}
+      hasPendingDriveChanges={hasPendingDriveChanges}
+      onDriveQuickAction={() => void handleTopbarDriveAction()}
       onExitFocusMode={() => setFocusMode(false)}
       onSelectSection={handleSelectSection}
       onOpenMusic={() => setMusicOpen(true)}
@@ -795,6 +869,19 @@ function StudioContent() {
               </button>
             </div>
           </div>
+        </div>
+      ) : null}
+
+      {driveToast ? (
+        <div
+          role="status"
+          className="glass-card fixed right-5 bottom-12 z-50 rounded-xl border px-3.5 py-2 text-xs shadow-xl"
+          style={{
+            borderColor: 'var(--border-strong)',
+            color: 'var(--accent-primary)',
+          }}
+        >
+          {driveToast}
         </div>
       ) : null}
     </StudioLayout>

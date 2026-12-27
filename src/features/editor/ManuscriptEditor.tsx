@@ -214,6 +214,9 @@ export function ManuscriptEditor({
       .then(() => {
         if (!pendingSaveRef.current) setSaveState('saved')
       })
+      .catch(() => {
+        if (!pendingSaveRef.current) setSaveState('dirty')
+      })
   }, [])
 
   const scheduleSave = useCallback(

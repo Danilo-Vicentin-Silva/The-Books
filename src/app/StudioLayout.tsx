@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Clock,
   Cloud,
+  CloudUpload,
   Compass,
   Feather,
   FileCode2,
@@ -44,6 +45,9 @@ interface StudioLayoutProps {
   focusMode: boolean
   driveConnected?: boolean
   driveSyncing?: boolean
+  hasDriveClientId?: boolean
+  hasPendingDriveChanges?: boolean
+  onDriveQuickAction?: () => void
   onExitFocusMode: () => void
   onSelectSection: (section: StudioSection) => void
   onOpenMusic: () => void
@@ -79,6 +83,9 @@ export function StudioLayout({
   focusMode,
   driveConnected = false,
   driveSyncing = false,
+  hasDriveClientId = false,
+  hasPendingDriveChanges = false,
+  onDriveQuickAction,
   onExitFocusMode,
   onSelectSection,
   onOpenMusic,
@@ -510,24 +517,70 @@ export function StudioLayout({
         </div>
 
         <div className="flex items-center gap-1">
-          {driveConnected ? (
+          {driveConnected || (hasDriveClientId && hasPendingDriveChanges) ? (
             <button
               type="button"
-              onClick={onOpenSettings}
+              onClick={() =>
+                onDriveQuickAction ? onDriveQuickAction() : onOpenSettings()
+              }
               title={
                 driveSyncing
                   ? 'Sincronizando com o Google Drive...'
-                  : 'Google Drive conectado — abrir A Arca'
+                  : driveConnected && hasPendingDriveChanges
+                    ? 'Alterações locais pendentes — clique para enviar ao Google Drive agora'
+                    : driveConnected
+                      ? 'Google Drive sincronizado — abrir A Arca'
+                      : 'Alterações locais não enviadas ao Google Drive — clique para conectar e sincronizar'
               }
               aria-label="Sincronização Google Drive"
-              className="flex h-6 items-center gap-1 rounded px-1.5 text-[10px] transition-colors hover:opacity-100"
+              className="flex h-6 items-center gap-1 rounded-full border px-2 text-[9.5px] font-medium transition-colors hover:opacity-100"
               style={{
+                borderColor: driveSyncing
+                  ? 'var(--border-strong)'
+                  : hasPendingDriveChanges
+                    ? 'color-mix(in srgb, var(--badge-warning) 50%, transparent)'
+                    : 'color-mix(in srgb, var(--badge-success) 40%, transparent)',
+                backgroundColor: driveSyncing
+                  ? 'var(--accent-soft)'
+                  : hasPendingDriveChanges
+                    ? 'color-mix(in srgb, var(--badge-warning) 12%, transparent)'
+                    : 'color-mix(in srgb, var(--badge-success) 10%, transparent)',
                 color: driveSyncing
                   ? 'var(--accent-primary)'
-                  : 'var(--badge-success)',
+                  : hasPendingDriveChanges
+                    ? 'var(--badge-warning)'
+                    : 'var(--badge-success)',
               }}
             >
-              <Cloud className={`h-3 w-3 ${driveSyncing ? 'animate-pulse' : ''}`} />
+              {driveSyncing ? (
+                <>
+                  <Cloud className="h-3 w-3 animate-pulse" />
+                  <span className="hidden sm:inline">Sincronizando...</span>
+                </>
+              ) : driveConnected && hasPendingDriveChanges ? (
+                <>
+                  <CloudUpload className="h-3 w-3" />
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: 'var(--badge-warning)' }}
+                  />
+                  <span className="hidden sm:inline">Enviar ao Drive</span>
+                </>
+              ) : driveConnected ? (
+                <>
+                  <Cloud className="h-3 w-3" />
+                  <span className="hidden sm:inline">Drive ok</span>
+                </>
+              ) : (
+                <>
+                  <CloudUpload className="h-3 w-3" />
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: 'var(--badge-warning)' }}
+                  />
+                  <span className="hidden sm:inline">Drive pendente</span>
+                </>
+              )}
             </button>
           ) : null}
 

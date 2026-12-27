@@ -1,4 +1,4 @@
-const CACHE_NAME = 'thebooks-studio-v1'
+const CACHE_NAME = 'thebooks-studio-v2'
 const PRECACHE_URLS = [
   './',
   './index.html',

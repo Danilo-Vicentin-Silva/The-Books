@@ -38,6 +38,11 @@ import {
   refreshDriveRemoteMeta,
   subscribeDriveSession,
 } from '@/features/sync/googleDriveArca'
+import {
+  getLastLocalEditAt,
+  markLocalChangesSynced,
+  subscribeLocalMutation,
+} from '@/features/sync/localMutationTracker'
 import type {
   ArcaAutoConfig,
   ArcaDriveConfig,
@@ -109,6 +114,7 @@ export function SettingsArcaModal({
   const [copiedOrigin, setCopiedOrigin] = useState(false)
   const [arcaStatus, setArcaStatus] = useState<ArcaStatusResult | null>(null)
   const [driveSession, setDriveSession] = useState(getDriveSession)
+  const [lastLocalEditAt, setLastLocalEditAt] = useState(getLastLocalEditAt)
 
   const config: ArcaAutoConfig = {
     enabled: arcaAuto?.enabled ?? DEFAULT_ARCA_AUTO.enabled,
@@ -130,6 +136,7 @@ export function SettingsArcaModal({
   const [folderNameDraft, setFolderNameDraft] = useState(driveConfig.folderName)
 
   useEffect(() => subscribeDriveSession(setDriveSession), [])
+  useEffect(() => subscribeLocalMutation(setLastLocalEditAt), [])
 
   const refreshStatus = useCallback(async () => {
     if (!desktop) return
@@ -235,8 +242,10 @@ export function SettingsArcaModal({
       const jsonText = JSON.stringify(payload)
       const cleanFolder = folderNameDraft.trim() || DEFAULT_DRIVE_FOLDER_NAME
       const meta = await pushBackupToDrive(jsonText, cleanFolder)
+      const syncedAt = getSyncTimestamp()
+      markLocalChangesSynced(syncedAt)
       patchArcaDrive({
-        lastSyncAt: getSyncTimestamp(),
+        lastSyncAt: syncedAt,
         lastRemoteModifiedAt: meta.modifiedTime,
         lastSyncDirection: 'push',
       })
@@ -260,8 +269,10 @@ export function SettingsArcaModal({
     try {
       const { payload, meta } = await pullBackupFromDrive()
       const count = await importStudioBackup(payload)
+      const syncedAt = getSyncTimestamp()
+      markLocalChangesSynced(syncedAt)
       patchArcaDrive({
-        lastSyncAt: getSyncTimestamp(),
+        lastSyncAt: syncedAt,
         lastRemoteModifiedAt: meta.modifiedTime,
         lastSyncDirection: 'pull',
       })
@@ -312,6 +323,9 @@ export function SettingsArcaModal({
       driveConfig.lastSyncAt,
       driveConfig.lastRemoteModifiedAt,
     )
+
+  const hasPendingDriveChanges =
+    lastLocalEditAt > (driveConfig.lastSyncAt ?? 0) + 1500
 
   const handleBackupNow = async () => {
     setBusy(true)
@@ -881,6 +895,14 @@ export function SettingsArcaModal({
 
           {!driveSession.connected ? (
             <div className="space-y-2.5">
+              {hasPendingDriveChanges && clientIdDraft.trim() ? (
+                <p
+                  className="text-[11px] font-medium"
+                  style={{ color: 'var(--badge-warning)' }}
+                >
+                  ● Há alterações locais ainda não enviadas para o Google Drive.
+                </p>
+              ) : null}
               <p className="text-[11px] leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
                 Sincronização direta do seu aparelho com o seu Google Drive (sem servidor
                 externo). Nenhuma requisição ao Google é feita até você clicar em conectar.
@@ -934,6 +956,14 @@ export function SettingsArcaModal({
                       ? ' (download)'
                       : ''}
                 </p>
+                {hasPendingDriveChanges ? (
+                  <p
+                    className="text-[10.5px] font-medium"
+                    style={{ color: 'var(--badge-warning)' }}
+                  >
+                    ● Há alterações locais ainda não enviadas para o Google Drive.
+                  </p>
+                ) : null}
               </div>
 
               {remoteIsNewer ? (
@@ -991,7 +1021,7 @@ export function SettingsArcaModal({
 
               <label className="flex cursor-pointer items-center justify-between gap-3 text-xs">
                 <span style={{ color: 'var(--ink-secondary)' }}>
-                  Sincronizar automaticamente quando conectado
+                  Enviar automaticamente ~15s após editar (quando conectado)
                 </span>
                 <input
                   type="checkbox"

@@ -1,4 +1,5 @@
 import { db } from '@/db/database'
+import { runWithoutMutationTracking } from '@/features/sync/localMutationTracker'
 import type {
   ActivityType,
   AgendaTask,
@@ -245,12 +246,13 @@ let initPromise: Promise<void> | null = null
 export function ensureInitialized(): Promise<void> {
   if (initPromise) return initPromise
 
-  initPromise = db.transaction(
-    'rw',
-    db.settings,
-    db.books,
-    db.activities,
-    async () => {
+  initPromise = runWithoutMutationTracking(() =>
+    db.transaction(
+      'rw',
+      db.settings,
+      db.books,
+      db.activities,
+      async () => {
       const existing = await db.settings.get('main')
       if (!existing) {
         const count = await db.books.count()
@@ -280,6 +282,7 @@ export function ensureInitialized(): Promise<void> {
         })
       }
     },
+  ),
   ).catch((error) => {
     initPromise = null
     throw error
@@ -1396,7 +1399,7 @@ export async function saveChapterContent(
   wordCount: number,
 ): Promise<void> {
   const now = Date.now()
-  await db.transaction('rw', db.chapters, db.books, async () => {
+  await db.transaction('rw', db.chapters, db.books, db.settings, async () => {
     const chapter = await db.chapters.get(chapterId)
     if (!chapter) return
     const wordDelta = Math.max(0, Math.round(wordCount)) - chapter.wordCount
@@ -1716,9 +1719,10 @@ export async function importStudioBackup(
   const now = Date.now()
   let importedCount = 0
 
-  await db.transaction(
-    'rw',
-    [
+  await runWithoutMutationTracking(() =>
+    db.transaction(
+      'rw',
+      [
       db.books,
       db.chapters,
       db.chapterSnapshots,
@@ -1878,6 +1882,7 @@ export async function importStudioBackup(
         })
       }
     },
+  ),
   )
 
   return importedCount
