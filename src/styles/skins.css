@@ -1,0 +1,408 @@
+/* Tokens semânticos das 12 skins dinâmicas do TheBooks Studio */
+
+:root {
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-serif: 'Lora', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* 1. Esmeralda Abissal (Padrão) — Ateliê noturno verde-petróleo e menta luminoso */
+html[data-skin='abyssal-emerald'] {
+  color-scheme: dark;
+  --surface-canvas: #091315;
+  --surface-sidebar: #0b1719;
+  --surface-elevated: #0e1d20;
+  --surface-paper: #102226;
+  --surface-input: #081214;
+  --surface-hover: rgba(110, 231, 183, 0.1);
+  --ink-primary: #e7f2ef;
+  --ink-secondary: #9fbab4;
+  --ink-muted: #66857f;
+  --ink-on-accent: #051613;
+  --accent-primary: #6ee7b7;
+  --accent-secondary: #38bdf8;
+  --accent-soft: rgba(110, 231, 183, 0.14);
+  --border-subtle: rgba(110, 231, 183, 0.14);
+  --border-strong: rgba(110, 231, 183, 0.34);
+  --shelf-top: #152b2e;
+  --shelf-edge: #081214;
+  --shelf-highlight: rgba(110, 231, 183, 0.25);
+  --shelf-shadow: rgba(0, 0, 0, 0.72);
+  --shadow-card: 0 22px 46px -16px rgba(0, 0, 0, 0.82);
+  --atmosphere-bg:
+    radial-gradient(ellipse 72% 52% at 62% 28%, rgba(168, 134, 72, 0.12), transparent 58%),
+    radial-gradient(ellipse 68% 48% at 18% 12%, rgba(45, 135, 120, 0.18), transparent 62%),
+    radial-gradient(ellipse 90% 50% at 50% 100%, rgba(12, 34, 38, 0.7), transparent 72%);
+  --atmosphere-pattern: none;
+  --badge-success: #6ee7b7;
+  --badge-warning: #e8c16b;
+  --badge-danger: #e27474;
+  --badge-info: #5eead4;
+}
+
+/* 2. Marfim Editorial — Tema claro limpo de ateliê e papel algodão */
+html[data-skin='ivory-paper'] {
+  color-scheme: light;
+  --surface-canvas: #f5f4f0;
+  --surface-sidebar: #efede6;
+  --surface-elevated: #ffffff;
+  --surface-paper: #fdfcf9;
+  --surface-input: #f2f0ea;
+  --surface-hover: rgba(44, 107, 92, 0.08);
+  --ink-primary: #1c2120;
+  --ink-secondary: #485452;
+  --ink-muted: #6e7a77;
+  --ink-on-accent: #f7fbfa;
+  --accent-primary: #2c6b5c;
+  --accent-secondary: #8c6a3e;
+  --accent-soft: rgba(44, 107, 92, 0.1);
+  --border-subtle: rgba(30, 40, 38, 0.14);
+  --border-strong: rgba(44, 107, 92, 0.36);
+  --shelf-top: #e2dfd5;
+  --shelf-edge: #c9c4b7;
+  --shelf-highlight: rgba(255, 255, 255, 0.85);
+  --shelf-shadow: rgba(28, 33, 32, 0.16);
+  --shadow-card: 0 14px 30px -14px rgba(24, 32, 30, 0.18);
+  --atmosphere-bg:
+    radial-gradient(ellipse 75% 55% at 20% 0%, rgba(44, 107, 92, 0.08), transparent 62%),
+    radial-gradient(ellipse 65% 45% at 88% 85%, rgba(190, 175, 145, 0.18), transparent 60%);
+  --atmosphere-pattern: none;
+  --badge-success: #2c6b5c;
+  --badge-warning: #9e6b1d;
+  --badge-danger: #a63232;
+  --badge-info: #2d6a87;
+}
+
+/* 3. Covil do Dragão — Carvão vulcânico, brasa e ouro envelhecido */
+html[data-skin='dragon-lair'] {
+  color-scheme: dark;
+  --surface-canvas: #120e0d;
+  --surface-sidebar: #161110;
+  --surface-elevated: #1e1715;
+  --surface-paper: #251d1a;
+  --surface-input: #140f0e;
+  --surface-hover: rgba(217, 119, 54, 0.12);
+  --ink-primary: #f3e8dc;
+  --ink-secondary: #c9b5a3;
+  --ink-muted: #937d6b;
+  --ink-on-accent: #180e08;
+  --accent-primary: #df8242;
+  --accent-secondary: #a83232;
+  --accent-soft: rgba(223, 130, 66, 0.16);
+  --border-subtle: rgba(223, 130, 66, 0.16);
+  --border-strong: rgba(223, 130, 66, 0.36);
+  --shelf-top: #34231c;
+  --shelf-edge: #1c110d;
+  --shelf-highlight: rgba(235, 162, 95, 0.28);
+  --shelf-shadow: rgba(0, 0, 0, 0.65);
+  --shadow-card: 0 18px 36px -14px rgba(0, 0, 0, 0.72);
+  --atmosphere-bg:
+    radial-gradient(ellipse 80% 55% at 15% 0%, rgba(168, 50, 50, 0.16), transparent 62%),
+    radial-gradient(ellipse 65% 45% at 88% 8%, rgba(223, 130, 66, 0.13), transparent 58%),
+    radial-gradient(ellipse 90% 45% at 50% 100%, rgba(46, 26, 18, 0.55), transparent 70%);
+  --atmosphere-pattern: none;
+  --badge-success: #79b473;
+  --badge-warning: #e6a853;
+  --badge-danger: #d95d5d;
+  --badge-info: #c88d67;
+}
+
+/* 4. Cyberpunk — Noite índigo-obsidiana, ciano elétrico e magenta */
+html[data-skin='cyberpunk'] {
+  color-scheme: dark;
+  --surface-canvas: #080a15;
+  --surface-sidebar: #0b0f20;
+  --surface-elevated: #11162c;
+  --surface-paper: #151c36;
+  --surface-input: #090d1c;
+  --surface-hover: rgba(0, 229, 255, 0.11);
+  --ink-primary: #eaf7ff;
+  --ink-secondary: #a8bfd8;
+  --ink-muted: #7088a6;
+  --ink-on-accent: #04131c;
+  --accent-primary: #00e5ff;
+  --accent-secondary: #ff2e97;
+  --accent-soft: rgba(0, 229, 255, 0.14);
+  --border-subtle: rgba(0, 229, 255, 0.2);
+  --border-strong: rgba(255, 46, 151, 0.48);
+  --shelf-top: #141c38;
+  --shelf-edge: #0a0f22;
+  --shelf-highlight: rgba(0, 229, 255, 0.42);
+  --shelf-shadow: rgba(0, 0, 0, 0.78);
+  --shadow-card: 0 18px 40px -14px rgba(0, 8, 28, 0.85);
+  --atmosphere-bg:
+    radial-gradient(ellipse 65% 50% at 12% 0%, rgba(0, 229, 255, 0.14), transparent 58%),
+    radial-gradient(ellipse 60% 45% at 92% 10%, rgba(255, 46, 151, 0.14), transparent 56%);
+  --atmosphere-pattern:
+    linear-gradient(rgba(0, 229, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 255, 0.035) 1px, transparent 1px);
+  --badge-success: #2ce8a2;
+  --badge-warning: #ffbe3b;
+  --badge-danger: #ff4f87;
+  --badge-info: #00e5ff;
+}
+
+/* 5. Vanta Gold — Preto obsidiana e folha de ouro champanhe */
+html[data-skin='vanta-gold'] {
+  color-scheme: dark;
+  --surface-canvas: #070708;
+  --surface-sidebar: #0c0c0e;
+  --surface-elevated: #141417;
+  --surface-paper: #19191d;
+  --surface-input: #0a0a0c;
+  --surface-hover: rgba(212, 175, 55, 0.11);
+  --ink-primary: #f7f2e7;
+  --ink-secondary: #cbc1ad;
+  --ink-muted: #8c826e;
+  --ink-on-accent: #141108;
+  --accent-primary: #d4af37;
+  --accent-secondary: #f1d57a;
+  --accent-soft: rgba(212, 175, 55, 0.14);
+  --border-subtle: rgba(212, 175, 55, 0.18);
+  --border-strong: rgba(241, 213, 122, 0.42);
+  --shelf-top: #1c1a15;
+  --shelf-edge: #0d0c09;
+  --shelf-highlight: rgba(241, 213, 122, 0.34);
+  --shelf-shadow: rgba(0, 0, 0, 0.85);
+  --shadow-card: 0 22px 44px -16px rgba(0, 0, 0, 0.9);
+  --atmosphere-bg:
+    radial-gradient(ellipse 70% 45% at 22% 0%, rgba(212, 175, 55, 0.11), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 85% 95%, rgba(212, 175, 55, 0.07), transparent 62%);
+  --atmosphere-pattern: none;
+  --badge-success: #9bc472;
+  --badge-warning: #f1d57a;
+  --badge-danger: #d46a6a;
+  --badge-info: #d4af37;
+}
+
+/* 6. Floresta de Cedros — Musgo noturno, madeira de cedro e âmbar */
+html[data-skin='cedar-forest'] {
+  color-scheme: dark;
+  --surface-canvas: #0e1612;
+  --surface-sidebar: #121c17;
+  --surface-elevated: #192620;
+  --surface-paper: #203028;
+  --surface-input: #101914;
+  --surface-hover: rgba(201, 138, 75, 0.13);
+  --ink-primary: #edf1e6;
+  --ink-secondary: #bcc8b6;
+  --ink-muted: #849680;
+  --ink-on-accent: #181109;
+  --accent-primary: #d19052;
+  --accent-secondary: #7da88b;
+  --accent-soft: rgba(209, 144, 82, 0.16);
+  --border-subtle: rgba(125, 168, 139, 0.2);
+  --border-strong: rgba(209, 144, 82, 0.42);
+  --shelf-top: #34261c;
+  --shelf-edge: #1e150f;
+  --shelf-highlight: rgba(219, 168, 114, 0.28);
+  --shelf-shadow: rgba(4, 10, 7, 0.72);
+  --shadow-card: 0 18px 34px -14px rgba(4, 10, 7, 0.76);
+  --atmosphere-bg:
+    radial-gradient(ellipse 75% 55% at 15% 0%, rgba(125, 168, 139, 0.15), transparent 62%),
+    radial-gradient(ellipse 60% 45% at 90% 12%, rgba(209, 144, 82, 0.12), transparent 58%);
+  --atmosphere-pattern: none;
+  --badge-success: #86c192;
+  --badge-warning: #e0ad62;
+  --badge-danger: #d16b63;
+  --badge-info: #8bb5a0;
+}
+
+/* 7. Romance — Marfim rosado editorial, vinho profundo e ouro-rosé */
+html[data-skin='romance'] {
+  color-scheme: light;
+  --surface-canvas: #f8eff1;
+  --surface-sidebar: #f4e7ea;
+  --surface-elevated: #fffafb;
+  --surface-paper: #ffffff;
+  --surface-input: #fcf5f6;
+  --surface-hover: rgba(138, 39, 73, 0.1);
+  --ink-primary: #2a1019;
+  --ink-secondary: #512937;
+  --ink-muted: #6f4252;
+  --ink-on-accent: #fff8fa;
+  --accent-primary: #8e294b;
+  --accent-secondary: #a86b50;
+  --accent-soft: rgba(142, 41, 75, 0.12);
+  --border-subtle: rgba(105, 39, 63, 0.22);
+  --border-strong: rgba(142, 41, 75, 0.45);
+  --shelf-top: #e8d2d7;
+  --shelf-edge: #ccb0b7;
+  --shelf-highlight: rgba(255, 255, 255, 0.72);
+  --shelf-shadow: rgba(94, 38, 58, 0.18);
+  --shadow-card: 0 14px 28px -12px rgba(72, 28, 44, 0.22);
+  --atmosphere-bg:
+    radial-gradient(ellipse 75% 55% at 15% 0%, rgba(212, 134, 158, 0.25), transparent 60%),
+    radial-gradient(ellipse 65% 45% at 88% 12%, rgba(197, 139, 111, 0.18), transparent 58%);
+  --atmosphere-pattern: none;
+  --badge-success: #2f7a57;
+  --badge-warning: #a36426;
+  --badge-danger: #a82c42;
+  --badge-info: #8d4968;
+}
+
+/* 8. Papel — Pólen/creme editorial, nanquim e terracota sépia */
+html[data-skin='paper'] {
+  color-scheme: light;
+  --surface-canvas: #f2ece0;
+  --surface-sidebar: #e9e0cf;
+  --surface-elevated: #fbf7ef;
+  --surface-paper: #fffdf8;
+  --surface-input: #f7f1e5;
+  --surface-hover: rgba(140, 74, 47, 0.08);
+  --ink-primary: #211b16;
+  --ink-secondary: #584a3d;
+  --ink-muted: #766656;
+  --ink-on-accent: #fcf7f0;
+  --accent-primary: #8c4a2f;
+  --accent-secondary: #5a6d56;
+  --accent-soft: rgba(140, 74, 47, 0.11);
+  --border-subtle: rgba(74, 56, 38, 0.18);
+  --border-strong: rgba(140, 74, 47, 0.42);
+  --shelf-top: #dfd1b8;
+  --shelf-edge: #c3b091;
+  --shelf-highlight: rgba(255, 252, 244, 0.78);
+  --shelf-shadow: rgba(68, 48, 28, 0.22);
+  --shadow-card: 0 14px 28px -12px rgba(62, 46, 30, 0.24);
+  --atmosphere-bg:
+    radial-gradient(ellipse 80% 55% at 15% 0%, rgba(206, 178, 134, 0.26), transparent 62%),
+    radial-gradient(ellipse 65% 45% at 90% 90%, rgba(168, 138, 102, 0.18), transparent 62%);
+  --atmosphere-pattern: none;
+  --badge-success: #3e6b48;
+  --badge-warning: #9c651c;
+  --badge-danger: #9e322a;
+  --badge-info: #6e523c;
+}
+
+/* 9. Violeta Astral — Nebulosa índigo, lavanda e prata */
+html[data-skin='astral-violet'] {
+  color-scheme: dark;
+  --surface-canvas: #0d0b18;
+  --surface-sidebar: #110e20;
+  --surface-elevated: #17132b;
+  --surface-paper: #1d1836;
+  --surface-input: #0b0914;
+  --surface-hover: rgba(167, 139, 250, 0.12);
+  --ink-primary: #efeafe;
+  --ink-secondary: #bbb0e0;
+  --ink-muted: #7f73a8;
+  --ink-on-accent: #100824;
+  --accent-primary: #a78bfa;
+  --accent-secondary: #f0abfc;
+  --accent-soft: rgba(167, 139, 250, 0.15);
+  --border-subtle: rgba(167, 139, 250, 0.18);
+  --border-strong: rgba(167, 139, 250, 0.42);
+  --shelf-top: #231c40;
+  --shelf-edge: #110c24;
+  --shelf-highlight: rgba(196, 181, 253, 0.28);
+  --shelf-shadow: rgba(4, 2, 12, 0.78);
+  --shadow-card: 0 18px 40px -14px rgba(5, 2, 18, 0.85);
+  --atmosphere-bg:
+    radial-gradient(ellipse 70% 50% at 20% 5%, rgba(139, 92, 246, 0.16), transparent 62%),
+    radial-gradient(ellipse 65% 45% at 85% 90%, rgba(236, 72, 153, 0.1), transparent 62%);
+  --atmosphere-pattern: none;
+  --badge-success: #6ee7b7;
+  --badge-warning: #fbbf24;
+  --badge-danger: #fb7185;
+  --badge-info: #c4b5fd;
+}
+
+/* 10. Veludo Carmesim — Vinho noturno, rubi e bronze */
+html[data-skin='crimson-velvet'] {
+  color-scheme: dark;
+  --surface-canvas: #14090d;
+  --surface-sidebar: #1a0c12;
+  --surface-elevated: #241018;
+  --surface-paper: #2c141d;
+  --surface-input: #11070b;
+  --surface-hover: rgba(244, 114, 140, 0.12);
+  --ink-primary: #fcebf0;
+  --ink-secondary: #d4b0bc;
+  --ink-muted: #966b7a;
+  --ink-on-accent: #1a060b;
+  --accent-primary: #e86b86;
+  --accent-secondary: #d9a15b;
+  --accent-soft: rgba(232, 107, 134, 0.16);
+  --border-subtle: rgba(232, 107, 134, 0.18);
+  --border-strong: rgba(232, 107, 134, 0.42);
+  --shelf-top: #381823;
+  --shelf-edge: #1a0a10;
+  --shelf-highlight: rgba(244, 143, 166, 0.24);
+  --shelf-shadow: rgba(12, 2, 6, 0.78);
+  --shadow-card: 0 18px 38px -14px rgba(10, 2, 6, 0.85);
+  --atmosphere-bg:
+    radial-gradient(ellipse 75% 50% at 18% 0%, rgba(190, 40, 75, 0.18), transparent 62%),
+    radial-gradient(ellipse 60% 45% at 88% 85%, rgba(217, 161, 91, 0.1), transparent 60%);
+  --atmosphere-pattern: none;
+  --badge-success: #7fd49a;
+  --badge-warning: #f0b865;
+  --badge-danger: #f87171;
+  --badge-info: #f48fb1;
+}
+
+/* 11. Ardósia Ártica — Azul glacial, vidro fosco e gelo */
+html[data-skin='arctic-slate'] {
+  color-scheme: dark;
+  --surface-canvas: #0b1118;
+  --surface-sidebar: #0e161f;
+  --surface-elevated: #141f2c;
+  --surface-paper: #192636;
+  --surface-input: #090e14;
+  --surface-hover: rgba(125, 211, 252, 0.11);
+  --ink-primary: #eaf4fb;
+  --ink-secondary: #a8c2d6;
+  --ink-muted: #6c8aa3;
+  --ink-on-accent: #061826;
+  --accent-primary: #7dd3fc;
+  --accent-secondary: #94a3b8;
+  --accent-soft: rgba(125, 211, 252, 0.14);
+  --border-subtle: rgba(125, 211, 252, 0.16);
+  --border-strong: rgba(125, 211, 252, 0.38);
+  --shelf-top: #1c2c3d;
+  --shelf-edge: #0c141d;
+  --shelf-highlight: rgba(186, 230, 253, 0.25);
+  --shelf-shadow: rgba(0, 6, 14, 0.78);
+  --shadow-card: 0 18px 38px -14px rgba(0, 8, 18, 0.85);
+  --atmosphere-bg:
+    radial-gradient(ellipse 70% 50% at 25% 0%, rgba(56, 189, 248, 0.14), transparent 62%),
+    radial-gradient(ellipse 65% 45% at 85% 90%, rgba(148, 163, 184, 0.08), transparent 60%);
+  --atmosphere-pattern: none;
+  --badge-success: #5eead4;
+  --badge-warning: #fcd34d;
+  --badge-danger: #f87171;
+  --badge-info: #7dd3fc;
+}
+
+/* 12. Linho & Sálvia — Tema claro botânico, oliva suave e pedra */
+html[data-skin='sage-linen'] {
+  color-scheme: light;
+  --surface-canvas: #eef1ea;
+  --surface-sidebar: #e4e9df;
+  --surface-elevated: #fafbf8;
+  --surface-paper: #ffffff;
+  --surface-input: #e9eee4;
+  --surface-hover: rgba(74, 107, 79, 0.09);
+  --ink-primary: #1f2820;
+  --ink-secondary: #4a594c;
+  --ink-muted: #6f7f71;
+  --ink-on-accent: #f7faf7;
+  --accent-primary: #4a6b4f;
+  --accent-secondary: #9c7447;
+  --accent-soft: rgba(74, 107, 79, 0.12);
+  --border-subtle: rgba(45, 65, 48, 0.16);
+  --border-strong: rgba(74, 107, 79, 0.38);
+  --shelf-top: #d6ddd0;
+  --shelf-edge: #bcc6b4;
+  --shelf-highlight: rgba(255, 255, 255, 0.8);
+  --shelf-shadow: rgba(31, 40, 32, 0.16);
+  --shadow-card: 0 14px 28px -12px rgba(31, 40, 32, 0.18);
+  --atmosphere-bg:
+    radial-gradient(ellipse 75% 55% at 15% 0%, rgba(122, 158, 126, 0.16), transparent 62%),
+    radial-gradient(ellipse 65% 45% at 88% 90%, rgba(180, 165, 130, 0.14), transparent 60%);
+  --atmosphere-pattern: none;
+  --badge-success: #3e6b48;
+  --badge-warning: #9c651c;
+  --badge-danger: #9e322a;
+  --badge-info: #4f707d;
+}

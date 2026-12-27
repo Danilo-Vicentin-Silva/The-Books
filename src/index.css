@@ -1,0 +1,382 @@
+@import '@fontsource/cormorant-garamond/latin-500.css';
+@import '@fontsource/cormorant-garamond/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-700.css';
+@import '@fontsource/cormorant-garamond/latin-600-italic.css';
+@import '@fontsource/cormorant-garamond/latin-ext-500.css';
+@import '@fontsource/cormorant-garamond/latin-ext-600.css';
+@import '@fontsource/cormorant-garamond/latin-ext-700.css';
+@import '@fontsource/cormorant-garamond/latin-ext-600-italic.css';
+@import '@fontsource/lora/latin-400.css';
+@import '@fontsource/lora/latin-500.css';
+@import '@fontsource/lora/latin-600.css';
+@import '@fontsource/lora/latin-400-italic.css';
+@import '@fontsource/lora/latin-ext-400.css';
+@import '@fontsource/lora/latin-ext-500.css';
+@import '@fontsource/lora/latin-ext-600.css';
+@import '@fontsource/lora/latin-ext-400-italic.css';
+@import '@fontsource/plus-jakarta-sans/latin-400.css';
+@import '@fontsource/plus-jakarta-sans/latin-500.css';
+@import '@fontsource/plus-jakarta-sans/latin-600.css';
+@import '@fontsource/plus-jakarta-sans/latin-700.css';
+@import '@fontsource/plus-jakarta-sans/latin-ext-400.css';
+@import '@fontsource/plus-jakarta-sans/latin-ext-500.css';
+@import '@fontsource/plus-jakarta-sans/latin-ext-600.css';
+@import '@fontsource/plus-jakarta-sans/latin-ext-700.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-500.css';
+@import '@fontsource/jetbrains-mono/latin-ext-400.css';
+@import '@fontsource/jetbrains-mono/latin-ext-500.css';
+@import 'tailwindcss';
+@import './styles/skins.css';
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
+    -webkit-font-smoothing: antialiased;
+    transition:
+      background-color 260ms ease,
+      color 260ms ease;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    font-family: inherit;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--ink-primary);
+  }
+}
+
+.studio-canvas {
+  position: relative;
+  background-color: var(--surface-canvas);
+  background-image: var(--atmosphere-bg);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease;
+}
+
+.studio-canvas::before {
+  content: '';
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  background-image: var(--atmosphere-pattern);
+  background-size: 44px 44px;
+  z-index: 0;
+}
+
+.studio-canvas > :not(.fixed) {
+  position: relative;
+  z-index: 1;
+}
+
+.studio-sidebar {
+  background-color: var(--surface-sidebar);
+  border-color: var(--border-subtle);
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease;
+}
+
+.studio-panel {
+  background-color: var(--surface-elevated);
+  border-color: var(--border-subtle);
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.glass-card {
+  background-color: color-mix(in srgb, var(--surface-elevated) 82%, transparent);
+  border-color: var(--border-subtle);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.starfield-bg {
+  background-image:
+    radial-gradient(1px 1px at 14% 18%, color-mix(in srgb, var(--accent-primary) 55%, transparent), transparent 100%),
+    radial-gradient(1.2px 1.2px at 42% 11%, rgba(255, 255, 255, 0.28), transparent 100%),
+    radial-gradient(1px 1px at 78% 24%, color-mix(in srgb, var(--accent-primary) 42%, transparent), transparent 100%),
+    radial-gradient(1px 1px at 66% 52%, rgba(255, 255, 255, 0.18), transparent 100%),
+    radial-gradient(1.3px 1.3px at 26% 74%, color-mix(in srgb, var(--accent-primary) 35%, transparent), transparent 100%),
+    radial-gradient(1px 1px at 88% 76%, rgba(255, 255, 255, 0.22), transparent 100%),
+    radial-gradient(1px 1px at 54% 88%, color-mix(in srgb, var(--accent-primary) 30%, transparent), transparent 100%);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-mono-meta {
+  font-family: var(--font-mono);
+}
+
+/* Prateleira física da Biblioteca */
+.bookshelf-ledge {
+  position: relative;
+  height: 18px;
+  border-radius: 3px 3px 5px 5px;
+  background: linear-gradient(
+    180deg,
+    var(--shelf-top) 0%,
+    var(--shelf-edge) 72%,
+    var(--shelf-edge) 100%
+  );
+  border-top: 1px solid var(--shelf-highlight);
+  box-shadow:
+    0 14px 24px -8px var(--shelf-shadow),
+    inset 0 2px 4px rgba(255, 255, 255, 0.06);
+}
+
+.book-cover-stage {
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms ease;
+}
+
+.book-shelf-item:hover .book-cover-stage,
+.book-shelf-item:focus-within .book-cover-stage {
+  transform: translateY(-7px);
+}
+
+/* Slider de volume alinhado à skin */
+input[type='range'].studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--border-subtle);
+  outline: none;
+}
+
+input[type='range'].studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: var(--accent-primary);
+  border: 2px solid var(--surface-elevated);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+input[type='range'].studio-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: var(--accent-primary);
+  border: 2px solid var(--surface-elevated);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+@keyframes eq-pulse {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.eq-bar-1 {
+  animation: eq-pulse 0.9s ease-in-out infinite;
+}
+.eq-bar-2 {
+  animation: eq-pulse 0.65s ease-in-out 0.15s infinite;
+}
+.eq-bar-3 {
+  animation: eq-pulse 1.05s ease-in-out 0.28s infinite;
+}
+
+/* Página real de livro (TipTap) */
+.book-page-editor .ProseMirror {
+  font-family: var(--font-serif);
+  font-size: var(--editor-font-size, 18px);
+  line-height: var(--editor-line-height, 1.85);
+  color: var(--ink-primary);
+  caret-color: var(--accent-primary);
+}
+
+.book-page-editor .ProseMirror p {
+  margin-bottom: 0.45em;
+  text-align: var(--editor-text-align, justify);
+  hyphens: auto;
+}
+
+.book-page-indent .book-page-editor .ProseMirror p {
+  text-indent: var(--editor-indent, 40px);
+}
+
+.book-page-indent.book-page-dropcap .book-page-editor .ProseMirror > p:first-of-type,
+.book-page-dropcap .book-page-editor .ProseMirror > p:first-of-type {
+  text-indent: 0;
+}
+
+.book-page-dropcap .book-page-editor .ProseMirror > p:first-of-type::first-letter {
+  font-family: var(--font-display);
+  float: left;
+  font-size: 3.6em;
+  font-weight: 700;
+  line-height: 0.78;
+  padding-right: 0.14em;
+  padding-top: 0.08em;
+  color: var(--accent-primary);
+}
+
+.book-page-editor .ProseMirror h2 {
+  font-family: var(--font-display);
+  font-size: 1.45em;
+  font-weight: 600;
+  line-height: 1.25;
+  margin-top: 1.3em;
+  margin-bottom: 0.45em;
+  color: var(--ink-primary);
+  text-indent: 0;
+  text-align: left;
+}
+
+.book-page-editor .ProseMirror h3 {
+  font-family: var(--font-display);
+  font-size: 1.2em;
+  font-weight: 600;
+  margin-top: 1em;
+  margin-bottom: 0.35em;
+  text-indent: 0;
+  text-align: left;
+}
+
+.book-page-editor .ProseMirror blockquote {
+  border-left: 3px solid var(--accent-primary);
+  padding-left: 1.1em;
+  margin: 1.1em 0;
+  font-style: italic;
+  color: var(--ink-secondary);
+}
+
+.book-page-editor .ProseMirror blockquote p {
+  text-indent: 0;
+}
+
+.book-page-editor .ProseMirror hr {
+  border: none;
+  margin: 1.8em auto;
+  text-align: center;
+  height: 1.4em;
+}
+
+.book-page-editor .ProseMirror hr::after {
+  content: '•  •  •';
+  letter-spacing: 0.45em;
+  color: var(--accent-primary);
+  opacity: 0.75;
+  font-size: 0.85em;
+}
+
+.book-page-editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--ink-muted);
+  pointer-events: none;
+  height: 0;
+  font-style: italic;
+  text-indent: 0;
+}
+
+/* Destaque do detector de palavras repetidas */
+.repetition-mark {
+  background-color: var(--accent-soft);
+  border-bottom: 2px dotted var(--badge-warning);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.repetition-mark-active {
+  background-color: color-mix(in srgb, var(--badge-warning) 28%, transparent);
+  border-bottom: 2px solid var(--badge-warning);
+  color: var(--ink-primary);
+}
+
+/* Auto-link de fichas do Universo no Manuscrito */
+.universe-mention-mark {
+  border-bottom: 1.5px dotted var(--accent-primary);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.universe-mention-mark:hover {
+  background-color: var(--accent-soft);
+}
+
+/* React Flow alinhado aos tokens de skin */
+.react-flow__controls {
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background-color: var(--surface-elevated);
+  border-bottom-color: var(--border-subtle);
+  color: var(--ink-primary);
+  fill: var(--ink-primary);
+}
+
+.react-flow__controls-button:hover {
+  background-color: var(--accent-soft);
+}
+
+.react-flow__minimap {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+
+/* Scrollbar discreta */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}

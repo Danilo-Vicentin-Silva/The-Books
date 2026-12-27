@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR" data-skin="abyssal-emerald">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TheBooks — Estúdio de Escrita e Diagramação</title>
+    <meta
+      name="description"
+      content="Estúdio local-first de escrita literária, construção de mundos, enredo visual e diagramação de livros."
+    />
+    <script>
+      try {
+        var savedSkin = window.localStorage.getItem('thebooks:skin');
+        if (savedSkin) {
+          document.documentElement.setAttribute('data-skin', savedSkin);
+        }
+      } catch (_e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
