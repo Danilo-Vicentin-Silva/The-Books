@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Cloud,
   Compass,
   Feather,
   FileCode2,
@@ -41,6 +42,8 @@ interface StudioLayoutProps {
   activeBook: Book | null
   activeSection: StudioSection
   focusMode: boolean
+  driveConnected?: boolean
+  driveSyncing?: boolean
   onExitFocusMode: () => void
   onSelectSection: (section: StudioSection) => void
   onOpenMusic: () => void
@@ -74,6 +77,8 @@ export function StudioLayout({
   activeBook,
   activeSection,
   focusMode,
+  driveConnected = false,
+  driveSyncing = false,
   onExitFocusMode,
   onSelectSection,
   onOpenMusic,
@@ -505,6 +510,27 @@ export function StudioLayout({
         </div>
 
         <div className="flex items-center gap-1">
+          {driveConnected ? (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              title={
+                driveSyncing
+                  ? 'Sincronizando com o Google Drive...'
+                  : 'Google Drive conectado — abrir A Arca'
+              }
+              aria-label="Sincronização Google Drive"
+              className="flex h-6 items-center gap-1 rounded px-1.5 text-[10px] transition-colors hover:opacity-100"
+              style={{
+                color: driveSyncing
+                  ? 'var(--accent-primary)'
+                  : 'var(--badge-success)',
+              }}
+            >
+              <Cloud className={`h-3 w-3 ${driveSyncing ? 'animate-pulse' : ''}`} />
+            </button>
+          ) : null}
+
           {radioState.isPlaying ? (
             <div
               className="hidden items-center gap-1 rounded-full border px-2 py-0.5 text-[9.5px] sm:flex"

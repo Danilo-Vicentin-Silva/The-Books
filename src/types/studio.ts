@@ -714,6 +714,15 @@ export interface ArcaAutoConfig {
   lastAutoBackupAt?: number | null
 }
 
+export interface ArcaDriveConfig {
+  clientId: string
+  folderName: string
+  autoSyncOnConnect: boolean
+  lastSyncAt?: number | null
+  lastRemoteModifiedAt?: string | null
+  lastSyncDirection?: 'push' | 'pull' | null
+}
+
 export interface AppSettings {
   key: 'main'
   activeSkin: SkinId
@@ -735,6 +744,7 @@ export interface AppSettings {
   sidebarCollapsed?: boolean
   themeV2Applied?: boolean
   arcaAuto?: ArcaAutoConfig
+  arcaDrive?: ArcaDriveConfig
 }
 
 export interface StudioBackupPayload {

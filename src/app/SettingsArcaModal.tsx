@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import {
+  AlertTriangle,
   Archive,
+  ChevronDown,
+  ChevronUp,
   Clock,
+  Cloud,
+  CloudDownload,
+  CloudUpload,
+  Copy,
   Download,
   FolderOpen,
   HardDrive,
+  LogOut,
+  RefreshCw,
   RotateCcw,
   Upload,
   X,
@@ -15,7 +24,26 @@ import {
   updateSettings,
 } from '@/db/repositories'
 import { SkinPopover } from '@/features/skins/SkinPopover'
-import type { ArcaAutoConfig, SkinId, StudioBackupPayload } from '@/types/studio'
+import {
+  DEFAULT_DRIVE_FOLDER_NAME,
+  DRIVE_SYNC_FILE_NAME,
+  connectGoogleDrive,
+  disconnectGoogleDrive,
+  getDefaultDriveClientId,
+  getDriveSession,
+  getSyncTimestamp,
+  hasNewerRemoteBackup,
+  pullBackupFromDrive,
+  pushBackupToDrive,
+  refreshDriveRemoteMeta,
+  subscribeDriveSession,
+} from '@/features/sync/googleDriveArca'
+import type {
+  ArcaAutoConfig,
+  ArcaDriveConfig,
+  SkinId,
+  StudioBackupPayload,
+} from '@/types/studio'
 import type { ArcaStatusResult } from '@/vite-env'
 
 const DEFAULT_ARCA_AUTO: ArcaAutoConfig = {
@@ -37,12 +65,15 @@ interface SettingsArcaModalProps {
   activeSkin: SkinId
   bookCount: number
   arcaAuto?: ArcaAutoConfig
+  arcaDrive?: ArcaDriveConfig
   onClose: () => void
 }
 
-function formatDateTime(ts?: number | null): string {
+function formatDateTime(ts?: number | string | null): string {
   if (!ts) return 'ainda não realizado'
-  return new Date(ts).toLocaleString('pt-BR', {
+  const date = typeof ts === 'string' ? new Date(ts) : new Date(ts)
+  if (Number.isNaN(date.getTime())) return 'ainda não realizado'
+  return date.toLocaleString('pt-BR', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -51,10 +82,16 @@ function formatDateTime(ts?: number | null): string {
   })
 }
 
+function formatBytesKb(bytes?: number): string {
+  if (!bytes || bytes <= 0) return '0 KB'
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
+
 export function SettingsArcaModal({
   activeSkin,
   bookCount,
   arcaAuto,
+  arcaDrive,
   onClose,
 }: SettingsArcaModalProps) {
   const desktop = typeof window !== 'undefined' ? window.thebooksDesktop : undefined
@@ -62,8 +99,16 @@ export function SettingsArcaModal({
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(
     null,
   )
+  const [driveNotice, setDriveNotice] = useState<{
+    kind: 'ok' | 'error'
+    text: string
+  } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [driveBusy, setDriveBusy] = useState(false)
+  const [showGuide, setShowGuide] = useState(false)
+  const [copiedOrigin, setCopiedOrigin] = useState(false)
   const [arcaStatus, setArcaStatus] = useState<ArcaStatusResult | null>(null)
+  const [driveSession, setDriveSession] = useState(getDriveSession)
 
   const config: ArcaAutoConfig = {
     enabled: arcaAuto?.enabled ?? DEFAULT_ARCA_AUTO.enabled,
@@ -71,6 +116,20 @@ export function SettingsArcaModal({
     maxKeep: arcaAuto?.maxKeep ?? DEFAULT_ARCA_AUTO.maxKeep,
     lastAutoBackupAt: arcaAuto?.lastAutoBackupAt ?? null,
   }
+
+  const driveConfig: ArcaDriveConfig = {
+    clientId: arcaDrive?.clientId ?? getDefaultDriveClientId(),
+    folderName: arcaDrive?.folderName ?? DEFAULT_DRIVE_FOLDER_NAME,
+    autoSyncOnConnect: arcaDrive?.autoSyncOnConnect ?? false,
+    lastSyncAt: arcaDrive?.lastSyncAt ?? null,
+    lastRemoteModifiedAt: arcaDrive?.lastRemoteModifiedAt ?? null,
+    lastSyncDirection: arcaDrive?.lastSyncDirection ?? null,
+  }
+
+  const [clientIdDraft, setClientIdDraft] = useState(driveConfig.clientId)
+  const [folderNameDraft, setFolderNameDraft] = useState(driveConfig.folderName)
+
+  useEffect(() => subscribeDriveSession(setDriveSession), [])
 
   const refreshStatus = useCallback(async () => {
     if (!desktop) return
@@ -104,6 +163,155 @@ export function SettingsArcaModal({
       },
     })
   }
+
+  const patchArcaDrive = (patch: Partial<ArcaDriveConfig>) => {
+    void updateSettings({
+      arcaDrive: {
+        ...driveConfig,
+        clientId: clientIdDraft.trim(),
+        folderName: folderNameDraft.trim() || DEFAULT_DRIVE_FOLDER_NAME,
+        ...patch,
+      },
+    })
+  }
+
+  const currentOrigin =
+    typeof window !== 'undefined' &&
+    window.location.origin &&
+    window.location.origin !== 'null'
+      ? window.location.origin
+      : 'http://localhost:5173'
+
+  const handleCopyOrigin = async () => {
+    try {
+      await navigator.clipboard.writeText(currentOrigin)
+      setCopiedOrigin(true)
+      window.setTimeout(() => setCopiedOrigin(false), 1800)
+    } catch {
+      // Ignora se clipboard estiver indisponível.
+    }
+  }
+
+  const handleConnectDrive = async () => {
+    setDriveBusy(true)
+    setDriveNotice(null)
+    const cleanClientId = clientIdDraft.trim()
+    const cleanFolder = folderNameDraft.trim() || DEFAULT_DRIVE_FOLDER_NAME
+    patchArcaDrive({ clientId: cleanClientId, folderName: cleanFolder })
+    try {
+      const snap = await connectGoogleDrive(cleanClientId, cleanFolder)
+      if (
+        hasNewerRemoteBackup(
+          snap.remoteMeta,
+          driveConfig.lastSyncAt,
+          driveConfig.lastRemoteModifiedAt,
+        )
+      ) {
+        setDriveNotice({
+          kind: 'ok',
+          text: 'Conectado! Existe uma versão mais recente salva no Google Drive.',
+        })
+      } else {
+        setDriveNotice({
+          kind: 'ok',
+          text: `Google Drive conectado à pasta "${snap.folderName}".`,
+        })
+      }
+    } catch (err) {
+      setDriveNotice({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Falha ao conectar ao Drive.',
+      })
+    } finally {
+      setDriveBusy(false)
+    }
+  }
+
+  const handlePushDrive = async () => {
+    setDriveBusy(true)
+    setDriveNotice(null)
+    try {
+      const payload = await exportStudioBackup()
+      const jsonText = JSON.stringify(payload)
+      const cleanFolder = folderNameDraft.trim() || DEFAULT_DRIVE_FOLDER_NAME
+      const meta = await pushBackupToDrive(jsonText, cleanFolder)
+      patchArcaDrive({
+        lastSyncAt: getSyncTimestamp(),
+        lastRemoteModifiedAt: meta.modifiedTime,
+        lastSyncDirection: 'push',
+      })
+      setDriveNotice({
+        kind: 'ok',
+        text: `Enviado para o Drive (${formatBytesKb(meta.sizeBytes)}).`,
+      })
+    } catch (err) {
+      setDriveNotice({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Falha ao enviar para o Drive.',
+      })
+    } finally {
+      setDriveBusy(false)
+    }
+  }
+
+  const handlePullDrive = async () => {
+    setDriveBusy(true)
+    setDriveNotice(null)
+    try {
+      const { payload, meta } = await pullBackupFromDrive()
+      const count = await importStudioBackup(payload)
+      patchArcaDrive({
+        lastSyncAt: getSyncTimestamp(),
+        lastRemoteModifiedAt: meta.modifiedTime,
+        lastSyncDirection: 'pull',
+      })
+      setDriveNotice({
+        kind: 'ok',
+        text: `${count} livro(s) restaurado(s) do Google Drive.`,
+      })
+    } catch (err) {
+      setDriveNotice({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Falha ao baixar do Drive.',
+      })
+    } finally {
+      setDriveBusy(false)
+    }
+  }
+
+  const handleRefreshDrive = async () => {
+    setDriveBusy(true)
+    setDriveNotice(null)
+    try {
+      const meta = await refreshDriveRemoteMeta()
+      setDriveNotice({
+        kind: 'ok',
+        text: meta
+          ? `Backup encontrado (${formatDateTime(meta.modifiedTime)}).`
+          : 'Nenhum backup salvo na pasta ainda.',
+      })
+    } catch (err) {
+      setDriveNotice({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Erro ao verificar o Drive.',
+      })
+    } finally {
+      setDriveBusy(false)
+    }
+  }
+
+  const handleDisconnectDrive = () => {
+    disconnectGoogleDrive()
+    setDriveNotice({ kind: 'ok', text: 'Google Drive desconectado.' })
+  }
+
+  const remoteIsNewer =
+    driveSession.connected &&
+    hasNewerRemoteBackup(
+      driveSession.remoteMeta,
+      driveConfig.lastSyncAt,
+      driveConfig.lastRemoteModifiedAt,
+    )
 
   const handleBackupNow = async () => {
     setBusy(true)
@@ -509,6 +717,369 @@ export function SettingsArcaModal({
               }}
             >
               {notice.text}
+            </p>
+          ) : null}
+        </section>
+
+        {/* Google Drive (Celular & Web) */}
+        <section
+          className="space-y-3 rounded-xl border p-4"
+          style={{
+            borderColor: 'var(--border-subtle)',
+            backgroundColor: 'var(--surface-input)',
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span
+              className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em]"
+              style={{ color: 'var(--ink-primary)' }}
+            >
+              <Cloud className="h-3.5 w-3.5" style={{ color: 'var(--accent-primary)' }} />
+              Google Drive (Celular & Web)
+            </span>
+            <span
+              className="font-mono-meta rounded-full border px-2 py-0.5 text-[10px]"
+              style={{
+                borderColor: driveSession.connected
+                  ? 'color-mix(in srgb, var(--badge-success) 45%, transparent)'
+                  : 'var(--border-subtle)',
+                color: driveSession.connected
+                  ? 'var(--badge-success)'
+                  : 'var(--ink-muted)',
+              }}
+            >
+              {driveSession.status === 'syncing'
+                ? 'Sincronizando...'
+                : driveSession.status === 'connecting'
+                  ? 'Conectando...'
+                  : driveSession.connected
+                    ? 'Conectado'
+                    : 'Desconectado'}
+            </span>
+          </div>
+
+          <div className="grid gap-2.5 text-xs sm:grid-cols-[1fr_180px]">
+            <label className="space-y-1" style={{ color: 'var(--ink-secondary)' }}>
+              <span className="block text-[10px] font-semibold uppercase tracking-wider">
+                Google OAuth Client ID
+              </span>
+              <input
+                type="text"
+                aria-label="Google OAuth Client ID"
+                value={clientIdDraft}
+                onChange={(e) => {
+                  const val = e.target.value
+                  setClientIdDraft(val)
+                  patchArcaDrive({ clientId: val.trim() })
+                }}
+                placeholder="123456-abc.apps.googleusercontent.com"
+                className="font-mono-meta w-full rounded-lg border px-2.5 py-1.5 text-[11px] outline-none"
+                style={{
+                  backgroundColor: 'var(--surface-elevated)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--ink-primary)',
+                }}
+              />
+            </label>
+            <label className="space-y-1" style={{ color: 'var(--ink-secondary)' }}>
+              <span className="block text-[10px] font-semibold uppercase tracking-wider">
+                Pasta no Drive
+              </span>
+              <input
+                type="text"
+                aria-label="Pasta no Google Drive"
+                value={folderNameDraft}
+                onChange={(e) => {
+                  const val = e.target.value
+                  setFolderNameDraft(val)
+                  patchArcaDrive({
+                    folderName: val.trim() || DEFAULT_DRIVE_FOLDER_NAME,
+                  })
+                }}
+                placeholder={DEFAULT_DRIVE_FOLDER_NAME}
+                className="w-full rounded-lg border px-2.5 py-1.5 text-[11px] outline-none"
+                style={{
+                  backgroundColor: 'var(--surface-elevated)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--ink-primary)',
+                }}
+              />
+            </label>
+          </div>
+
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowGuide((prev) => !prev)}
+              className="flex items-center gap-1 text-[11px] font-medium"
+              style={{ color: 'var(--accent-primary)' }}
+            >
+              {showGuide ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+              Como configurar o Client ID grátis (1 única vez)
+            </button>
+
+            {showGuide ? (
+              <div
+                className="mt-2 space-y-2 rounded-lg border p-3 text-[11px] leading-relaxed"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--surface-elevated)',
+                  color: 'var(--ink-secondary)',
+                }}
+              >
+                <ol className="list-decimal space-y-1 pl-4">
+                  <li>
+                    Acesse o Google Cloud Console, crie um projeto gratuito e ative a{' '}
+                    <strong>Google Drive API</strong>.
+                  </li>
+                  <li>
+                    Em <strong>Tela de permissão OAuth</strong>, escolha Externo e
+                    adicione seu e-mail em Usuários de teste.
+                  </li>
+                  <li>
+                    Em <strong>Credenciais</strong>, crie um{' '}
+                    <strong>ID do cliente OAuth (Aplicativo da Web)</strong>.
+                  </li>
+                  <li>
+                    Adicione a origem abaixo em <em>Origens JavaScript autorizadas</em> e
+                    cole o Client ID gerado no campo acima:
+                  </li>
+                </ol>
+                <div
+                  className="flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5"
+                  style={{
+                    borderColor: 'var(--border-subtle)',
+                    backgroundColor: 'var(--surface-input)',
+                  }}
+                >
+                  <code
+                    className="font-mono-meta truncate text-[10.5px]"
+                    style={{ color: 'var(--ink-primary)' }}
+                  >
+                    {currentOrigin}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyOrigin()}
+                    className="flex shrink-0 items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-semibold"
+                    style={{
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--accent-primary)',
+                    }}
+                  >
+                    <Copy className="h-2.5 w-2.5" />
+                    {copiedOrigin ? 'Copiado' : 'Copiar'}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {!driveSession.connected ? (
+            <div className="space-y-2.5">
+              <p className="text-[11px] leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+                Sincronização direta do seu aparelho com o seu Google Drive (sem servidor
+                externo). Nenhuma requisição ao Google é feita até você clicar em conectar.
+              </p>
+              <button
+                type="button"
+                disabled={driveBusy || driveSession.status === 'connecting'}
+                onClick={() => void handleConnectDrive()}
+                className="flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
+                style={{
+                  backgroundColor: 'var(--accent-primary)',
+                  color: 'var(--ink-on-accent)',
+                }}
+              >
+                <Cloud className="h-3.5 w-3.5" />
+                {driveSession.status === 'connecting'
+                  ? 'Conectando...'
+                  : 'Conectar Google Drive'}
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <div
+                className="space-y-1 rounded-lg border p-3 text-[11px]"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--surface-elevated)',
+                  color: 'var(--ink-secondary)',
+                }}
+              >
+                <p>
+                  Arquivo:{' '}
+                  <span
+                    className="font-mono-meta"
+                    style={{ color: 'var(--ink-primary)' }}
+                  >
+                    {DRIVE_SYNC_FILE_NAME}
+                  </span>
+                </p>
+                <p>
+                  No Drive:{' '}
+                  {driveSession.remoteMeta
+                    ? `${formatDateTime(driveSession.remoteMeta.modifiedTime)} · ${formatBytesKb(driveSession.remoteMeta.sizeBytes)}`
+                    : 'nenhuma cópia enviada ainda'}
+                </p>
+                <p className="text-[10px]" style={{ color: 'var(--ink-muted)' }}>
+                  Última sincronização local: {formatDateTime(driveConfig.lastSyncAt)}
+                  {driveConfig.lastSyncDirection === 'push'
+                    ? ' (envio)'
+                    : driveConfig.lastSyncDirection === 'pull'
+                      ? ' (download)'
+                      : ''}
+                </p>
+              </div>
+
+              {remoteIsNewer ? (
+                <div
+                  role="alert"
+                  className="space-y-2 rounded-lg border p-3 text-[11px]"
+                  style={{
+                    borderColor: 'var(--badge-warning)',
+                    backgroundColor:
+                      'color-mix(in srgb, var(--badge-warning) 10%, transparent)',
+                    color: 'var(--ink-primary)',
+                  }}
+                >
+                  <p className="flex items-center gap-1.5 font-semibold">
+                    <AlertTriangle
+                      className="h-3.5 w-3.5 shrink-0"
+                      style={{ color: 'var(--badge-warning)' }}
+                    />
+                    Versão mais recente encontrada no Google Drive — Baixar agora?
+                  </p>
+                  <p className="text-[10.5px]" style={{ color: 'var(--ink-secondary)' }}>
+                    O arquivo na nuvem é mais novo que a última sincronização deste aparelho.
+                    Baixe antes de enviar para não sobrescrever alterações feitas em outro
+                    dispositivo.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={driveBusy}
+                      onClick={() => void handlePullDrive()}
+                      className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-semibold disabled:opacity-50"
+                      style={{
+                        backgroundColor: 'var(--accent-primary)',
+                        color: 'var(--ink-on-accent)',
+                      }}
+                    >
+                      <CloudDownload className="h-3.5 w-3.5" />
+                      Baixar versão do Drive
+                    </button>
+                    <button
+                      type="button"
+                      disabled={driveBusy}
+                      onClick={() => void handlePushDrive()}
+                      className="flex items-center gap-1 rounded-lg border px-3 py-1.5 text-[11px] font-medium disabled:opacity-50"
+                      style={{
+                        borderColor: 'var(--border-strong)',
+                        color: 'var(--ink-primary)',
+                      }}
+                    >
+                      Sobrescrever com este aparelho
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              <label className="flex cursor-pointer items-center justify-between gap-3 text-xs">
+                <span style={{ color: 'var(--ink-secondary)' }}>
+                  Sincronizar automaticamente quando conectado
+                </span>
+                <input
+                  type="checkbox"
+                  checked={driveConfig.autoSyncOnConnect}
+                  onChange={(e) =>
+                    patchArcaDrive({ autoSyncOnConnect: e.target.checked })
+                  }
+                  className="h-4 w-4 accent-[var(--accent-primary)]"
+                />
+              </label>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={driveBusy}
+                  onClick={() => void handlePushDrive()}
+                  className="flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
+                  style={{
+                    backgroundColor: 'var(--accent-primary)',
+                    color: 'var(--ink-on-accent)',
+                  }}
+                >
+                  <CloudUpload className="h-3.5 w-3.5" />
+                  Enviar para o Drive
+                </button>
+                <button
+                  type="button"
+                  disabled={driveBusy || !driveSession.remoteMeta}
+                  onClick={() => void handlePullDrive()}
+                  className="flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium disabled:opacity-50"
+                  style={{
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--ink-primary)',
+                  }}
+                >
+                  <CloudDownload className="h-3.5 w-3.5" />
+                  Baixar do Drive
+                </button>
+                <button
+                  type="button"
+                  disabled={driveBusy}
+                  onClick={() => void handleRefreshDrive()}
+                  className="flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium disabled:opacity-50"
+                  style={{
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--ink-secondary)',
+                  }}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Verificar
+                </button>
+                <button
+                  type="button"
+                  disabled={driveBusy}
+                  onClick={handleDisconnectDrive}
+                  className="flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium disabled:opacity-50"
+                  style={{
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--ink-muted)',
+                  }}
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Desconectar
+                </button>
+              </div>
+            </div>
+          )}
+
+          {driveNotice ? (
+            <p
+              role="status"
+              className="rounded-lg border px-2.5 py-1.5 text-[11px] font-medium"
+              style={{
+                color:
+                  driveNotice.kind === 'ok'
+                    ? 'var(--badge-success)'
+                    : 'var(--badge-danger)',
+                borderColor:
+                  driveNotice.kind === 'ok'
+                    ? 'color-mix(in srgb, var(--badge-success) 35%, transparent)'
+                    : 'color-mix(in srgb, var(--badge-danger) 35%, transparent)',
+                backgroundColor:
+                  driveNotice.kind === 'ok'
+                    ? 'color-mix(in srgb, var(--badge-success) 10%, transparent)'
+                    : 'color-mix(in srgb, var(--badge-danger) 10%, transparent)',
+              }}
+            >
+              {driveNotice.text}
             </p>
           ) : null}
         </section>

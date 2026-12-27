@@ -22,6 +22,7 @@ interface ChapterSidebarProps {
   activeChapterId: string | null
   editorPrefs: EditorPreferences
   importing: boolean
+  inDrawer?: boolean
   onSelectChapter: (chapterId: string) => void
   onCreateChapter: () => void
   onRenameChapter: (chapterId: string, newTitle: string) => void
@@ -34,6 +35,7 @@ export function ChapterSidebar({
   chapters,
   activeChapterId,
   importing,
+  inDrawer = false,
   onSelectChapter,
   onCreateChapter,
   onRenameChapter,
@@ -311,7 +313,7 @@ export function ChapterSidebar({
   return (
     <aside
       aria-label="Lista de capítulos"
-      className="flex h-[calc(100vh-2rem)] flex-col border-r"
+      className={`flex flex-col border-r ${inDrawer ? 'h-full' : 'h-[calc(100vh-2rem)]'}`}
       style={{
         backgroundColor: 'color-mix(in srgb, var(--surface-sidebar) 88%, transparent)',
         borderColor: 'var(--border-subtle)',

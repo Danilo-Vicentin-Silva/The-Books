@@ -5,6 +5,7 @@ import {
   History,
   Printer,
   TrendingUp,
+  X,
 } from 'lucide-react'
 import { db } from '@/db/database'
 import {
@@ -246,6 +247,9 @@ export function BookWorkspaceView({
   )
 
   const [versionsOpen, setVersionsOpen] = useState(false)
+  const [mobileDrawer, setMobileDrawer] = useState<'chapters' | 'right' | null>(
+    null,
+  )
   const [editorRevisionKey, setEditorRevisionKey] = useState(0)
   const [focusedWikiEntryId, setFocusedWikiEntryId] = useState<string | null>(
     null,
@@ -336,6 +340,7 @@ export function BookWorkspaceView({
   const handleSelectChapter = (chapterId: string) => {
     setActiveRepetitionWord(null)
     setContinuityIssues(null)
+    setMobileDrawer(null)
     void setActiveChapterForBook(book.id, chapterId)
   }
 
@@ -387,6 +392,7 @@ export function BookWorkspaceView({
   }
 
   const handleOpenUniverseEntry = (entryId: string) => {
+    setMobileDrawer(null)
     setFocusedWikiEntryId(entryId)
     onChangeTab('universe')
   }
@@ -468,18 +474,20 @@ export function BookWorkspaceView({
       {/* ABA: MANUSCRITO (3 Colunas Edge-to-Edge) */}
       {activeTab === 'manuscript' ? (
         <div className="grid grid-cols-1 lg:grid-cols-[188px_minmax(0,1fr)] xl:grid-cols-[192px_minmax(0,1fr)_242px] 2xl:grid-cols-[206px_minmax(0,1fr)_264px]">
-          <ChapterSidebar
-            chapters={chapters}
-            activeChapterId={activeChapter?.id ?? null}
-            editorPrefs={editorPrefs}
-            importing={importing}
-            onSelectChapter={handleSelectChapter}
-            onCreateChapter={handleCreateChapter}
-            onRenameChapter={(id, title) => void renameChapter(id, title)}
-            onReorderChapters={(ids) => void reorderChapters(book.id, ids)}
-            onDeleteChapter={(id) => void deleteChapter(id)}
-            onImportDocx={(file) => void handleImportDocx(file)}
-          />
+          <div className="hidden lg:block">
+            <ChapterSidebar
+              chapters={chapters}
+              activeChapterId={activeChapter?.id ?? null}
+              editorPrefs={editorPrefs}
+              importing={importing}
+              onSelectChapter={handleSelectChapter}
+              onCreateChapter={handleCreateChapter}
+              onRenameChapter={(id, title) => void renameChapter(id, title)}
+              onReorderChapters={(ids) => void reorderChapters(book.id, ids)}
+              onDeleteChapter={(id) => void deleteChapter(id)}
+              onImportDocx={(file) => void handleImportDocx(file)}
+            />
+          </div>
 
           {activeChapter ? (
             <ManuscriptEditor
@@ -502,9 +510,11 @@ export function BookWorkspaceView({
               onOpenUniverseEntry={handleOpenUniverseEntry}
               onRepetitionReport={setRepetitionReport}
               onRegisterJump={handleRegisterJump}
+              onOpenChaptersDrawer={() => setMobileDrawer('chapters')}
+              onOpenRightDrawer={() => setMobileDrawer('right')}
             />
           ) : (
-            <div className="flex h-[calc(100vh-2rem)] items-center justify-center p-8 text-center">
+            <div className="flex h-[calc(100dvh-2rem)] items-center justify-center p-8 text-center">
               <p className="font-display text-2xl" style={{ color: 'var(--ink-secondary)' }}>
                 Preparando primeiro capítulo...
               </p>
@@ -542,6 +552,149 @@ export function BookWorkspaceView({
                 onOpenEntryPill={handleOpenUniverseEntry}
                 onOpenVersions={() => setVersionsOpen(true)}
               />
+            </div>
+          ) : null}
+
+          {mobileDrawer === 'chapters' ? (
+            <div
+              className="fixed inset-0 z-50 flex lg:hidden"
+              style={{ backgroundColor: 'rgba(0,0,0,0.62)' }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Capítulos"
+            >
+              <div
+                className="flex h-full w-[min(290px,86vw)] flex-col shadow-2xl"
+                style={{ backgroundColor: 'var(--surface-sidebar)' }}
+              >
+                <div
+                  className="flex items-center justify-between border-b px-3 py-2"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                >
+                  <span
+                    className="text-[10px] font-semibold tracking-[0.18em] uppercase"
+                    style={{ color: 'var(--accent-primary)' }}
+                  >
+                    Capítulos
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileDrawer(null)}
+                    aria-label="Fechar capítulos"
+                    className="rounded p-1"
+                    style={{ color: 'var(--ink-muted)' }}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="min-h-0 flex-1">
+                  <ChapterSidebar
+                    chapters={chapters}
+                    activeChapterId={activeChapter?.id ?? null}
+                    editorPrefs={editorPrefs}
+                    importing={importing}
+                    inDrawer
+                    onSelectChapter={handleSelectChapter}
+                    onCreateChapter={() => {
+                      handleCreateChapter()
+                      setMobileDrawer(null)
+                    }}
+                    onRenameChapter={(id, title) => void renameChapter(id, title)}
+                    onReorderChapters={(ids) => void reorderChapters(book.id, ids)}
+                    onDeleteChapter={(id) => void deleteChapter(id)}
+                    onImportDocx={(file) => {
+                      setMobileDrawer(null)
+                      void handleImportDocx(file)
+                    }}
+                  />
+                </div>
+              </div>
+              <button
+                type="button"
+                className="flex-1"
+                aria-label="Fechar painel de capítulos"
+                onClick={() => setMobileDrawer(null)}
+              />
+            </div>
+          ) : null}
+
+          {mobileDrawer === 'right' && activeChapter ? (
+            <div
+              className="fixed inset-0 z-50 flex justify-end xl:hidden"
+              style={{ backgroundColor: 'rgba(0,0,0,0.62)' }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Notas e revisão"
+            >
+              <button
+                type="button"
+                className="flex-1"
+                aria-label="Fechar painel de notas e revisão"
+                onClick={() => setMobileDrawer(null)}
+              />
+              <div
+                className="flex h-full w-[min(320px,90vw)] flex-col shadow-2xl"
+                style={{ backgroundColor: 'var(--surface-sidebar)' }}
+              >
+                <div
+                  className="flex items-center justify-between border-b px-3 py-2"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                >
+                  <span
+                    className="text-[10px] font-semibold tracking-[0.18em] uppercase"
+                    style={{ color: 'var(--accent-primary)' }}
+                  >
+                    Notas & Revisão
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileDrawer(null)}
+                    aria-label="Fechar notas e revisão"
+                    className="rounded p-1"
+                    style={{ color: 'var(--ink-muted)' }}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="min-h-0 flex-1">
+                  <ManuscriptRightRail
+                    key={`drawer-${activeChapter.id}`}
+                    book={book}
+                    chapter={activeChapter}
+                    report={repetitionReport}
+                    highlightEnabled={editorPrefs.repetitionHighlight}
+                    minLength={editorPrefs.repetitionMinLength}
+                    activeWord={activeRepetitionWord}
+                    ignoredWords={ignoredWords}
+                    continuityIssues={continuityIssues}
+                    inDrawer
+                    onToggleHighlight={() =>
+                      handleChangePrefs({
+                        repetitionHighlight: !editorPrefs.repetitionHighlight,
+                      })
+                    }
+                    onChangeMinLength={(len) =>
+                      handleChangePrefs({ repetitionMinLength: len })
+                    }
+                    onSelectWord={(normalized) => {
+                      handleSelectRepetitionWord(normalized)
+                      setMobileDrawer(null)
+                    }}
+                    onIgnoreWord={(word) =>
+                      setIgnoredWords((prev) =>
+                        prev.includes(word) ? prev : [...prev, word],
+                      )
+                    }
+                    onResetIgnored={() => setIgnoredWords([])}
+                    onCheckContinuity={handleCheckContinuity}
+                    onOpenEntryPill={handleOpenUniverseEntry}
+                    onOpenVersions={() => {
+                      setMobileDrawer(null)
+                      setVersionsOpen(true)
+                    }}
+                  />
+                </div>
+              </div>
             </div>
           ) : null}
 

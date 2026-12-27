@@ -30,6 +30,7 @@ interface ManuscriptRightRailProps {
   activeWord: string | null
   ignoredWords: string[]
   continuityIssues: ContinuityIssue[] | null
+  inDrawer?: boolean
   onToggleHighlight: () => void
   onChangeMinLength: (next: number) => void
   onSelectWord: (normalized: string) => void
@@ -49,6 +50,7 @@ export function ManuscriptRightRail({
   activeWord,
   ignoredWords,
   continuityIssues,
+  inDrawer = false,
   onToggleHighlight,
   onChangeMinLength,
   onSelectWord,
@@ -97,7 +99,7 @@ export function ManuscriptRightRail({
   return (
     <aside
       aria-label="Notas, resumo e revisão local"
-      className="flex h-[calc(100vh-2rem)] flex-col gap-3 overflow-y-auto border-l px-3 py-3"
+      className={`flex flex-col gap-3 overflow-y-auto border-l px-3 py-3 ${inDrawer ? 'h-full' : 'h-[calc(100vh-2rem)]'}`}
       style={{
         backgroundColor: 'color-mix(in srgb, var(--surface-sidebar) 88%, transparent)',
         borderColor: 'var(--border-subtle)',

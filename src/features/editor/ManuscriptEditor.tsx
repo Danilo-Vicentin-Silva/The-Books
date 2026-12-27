@@ -20,8 +20,10 @@ import {
   CheckCircle2,
   Heading2,
   Italic,
+  List,
   Maximize2,
   Minus,
+  PanelRight,
   Plus,
   Quote,
   Search,
@@ -86,6 +88,8 @@ interface ManuscriptEditorProps {
   onOpenUniverseEntry: (entryId: string) => void
   onRepetitionReport: (report: RepetitionReport) => void
   onRegisterJump?: (fn: (normalized: string) => void) => void
+  onOpenChaptersDrawer?: () => void
+  onOpenRightDrawer?: () => void
 }
 
 export function ManuscriptEditor({
@@ -107,6 +111,8 @@ export function ManuscriptEditor({
   onOpenUniverseEntry,
   onRepetitionReport,
   onRegisterJump,
+  onOpenChaptersDrawer,
+  onOpenRightDrawer,
 }: ManuscriptEditorProps) {
   const novelProjects = useLiveQuery(
     () => db.novelProjects.where('bookId').equals(book.id).toArray(),
@@ -522,7 +528,7 @@ export function ManuscriptEditor({
     Math.max(min, Math.min(max, Number((val + step).toFixed(2))))
 
   return (
-    <div className="flex h-[calc(100vh-2rem)] min-w-0 flex-1 flex-col overflow-hidden">
+    <div className="flex h-[calc(100dvh-2rem)] min-w-0 flex-1 flex-col overflow-hidden">
       {/* Barra Técnica Única (40px) */}
       {!focusMode ? (
         <div
@@ -536,6 +542,64 @@ export function ManuscriptEditor({
           }}
         >
           <div className="flex shrink-0 items-center gap-1.5">
+            {onOpenChaptersDrawer ? (
+              <button
+                type="button"
+                onClick={onOpenChaptersDrawer}
+                aria-label="Abrir lista de capítulos"
+                className="flex shrink-0 items-center gap-1 rounded border px-2 py-1 text-[10px] font-semibold lg:hidden"
+                style={{
+                  borderColor: 'var(--border-strong)',
+                  backgroundColor: 'var(--accent-soft)',
+                  color: 'var(--accent-primary)',
+                }}
+              >
+                <List className="h-3 w-3" />
+                Capítulos
+              </button>
+            ) : null}
+
+            <div className="flex shrink-0 items-center gap-0.5 md:hidden">
+              <button
+                type="button"
+                aria-label="Negrito"
+                onClick={() => editor?.chain().focus().toggleBold().run()}
+                className="rounded border p-1"
+                style={{
+                  borderColor: editor?.isActive('bold')
+                    ? 'var(--accent-primary)'
+                    : 'var(--border-subtle)',
+                  backgroundColor: editor?.isActive('bold')
+                    ? 'var(--accent-soft)'
+                    : 'transparent',
+                  color: editor?.isActive('bold')
+                    ? 'var(--accent-primary)'
+                    : 'var(--ink-secondary)',
+                }}
+              >
+                <Bold className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                aria-label="Itálico"
+                onClick={() => editor?.chain().focus().toggleItalic().run()}
+                className="rounded border p-1"
+                style={{
+                  borderColor: editor?.isActive('italic')
+                    ? 'var(--accent-primary)'
+                    : 'var(--border-subtle)',
+                  backgroundColor: editor?.isActive('italic')
+                    ? 'var(--accent-soft)'
+                    : 'transparent',
+                  color: editor?.isActive('italic')
+                    ? 'var(--accent-primary)'
+                    : 'var(--ink-secondary)',
+                }}
+              >
+                <Italic className="h-3 w-3" />
+              </button>
+            </div>
+
             <span className="hidden font-semibold tracking-[0.14em] uppercase 2xl:inline">
               Medidas
             </span>
@@ -749,6 +813,22 @@ export function ManuscriptEditor({
               <option value="concluido">Concluído</option>
             </select>
 
+            {onOpenRightDrawer ? (
+              <button
+                type="button"
+                onClick={onOpenRightDrawer}
+                aria-label="Abrir notas e revisão"
+                className="flex shrink-0 items-center gap-1 rounded border px-2 py-1 text-[10px] font-semibold xl:hidden"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--ink-secondary)',
+                }}
+              >
+                <PanelRight className="h-3 w-3" />
+                Notas
+              </button>
+            ) : null}
+
             <button
               type="button"
               onClick={onToggleFocusMode}
@@ -812,9 +892,9 @@ export function ManuscriptEditor({
       ) : null}
 
       {/* Área de Rolagem com a Página Contínua de Livro */}
-      <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+      <div className="flex-1 overflow-y-auto px-2.5 py-3 sm:px-8 sm:py-6">
         <article
-          className={`book-page-sheet relative mx-auto w-full rounded-[6px] border px-8 py-12 sm:px-14 sm:py-16 ${
+          className={`book-page-sheet relative mx-auto w-full rounded-[6px] border px-5 py-7 sm:px-14 sm:py-16 ${
             editorPrefs.firstLineIndent ? 'book-page-indent' : ''
           } ${editorPrefs.dropCap ? 'book-page-dropcap' : ''}`}
           style={{
@@ -826,7 +906,7 @@ export function ManuscriptEditor({
           }}
         >
           {/* Título do capítulo */}
-          <header className="mb-9 text-center">
+          <header className="mb-7 text-center sm:mb-9">
             <textarea
               ref={titleRef}
               rows={1}
@@ -845,7 +925,7 @@ export function ManuscriptEditor({
                   editor?.commands.focus('start')
                 }
               }}
-              className="font-display w-full resize-none overflow-hidden bg-transparent text-center text-4xl font-semibold tracking-[0.06em] uppercase leading-tight outline-none sm:text-5xl"
+              className="font-display w-full resize-none overflow-hidden bg-transparent text-center text-2xl font-semibold tracking-[0.06em] uppercase leading-tight outline-none sm:text-4xl lg:text-5xl"
               style={{ color: 'var(--ink-primary)' }}
             />
             <div
@@ -871,14 +951,14 @@ export function ManuscriptEditor({
           color: 'var(--ink-muted)',
         }}
       >
-        <div className="font-mono-meta flex items-center gap-x-3 tracking-wider uppercase">
+        <div className="font-mono-meta flex items-center gap-x-2 tracking-wider uppercase sm:gap-x-3">
           <span>
             <strong style={{ color: 'var(--ink-primary)' }}>
               {liveMetrics.chapterWords.toLocaleString('pt-BR')}
             </strong>{' '}
             pal.
           </span>
-          <span>
+          <span className="hidden sm:inline">
             <strong style={{ color: 'var(--ink-primary)' }}>
               {liveMetrics.paragraphCount}
             </strong>{' '}
@@ -888,7 +968,9 @@ export function ManuscriptEditor({
             <strong style={{ color: 'var(--accent-primary)' }}>
               {formatEstimatedPages(liveMetrics.chapterPages)}
             </strong>{' '}
-            / {formatEstimatedPages(liveMetrics.totalPages)}
+            <span className="hidden sm:inline">
+              / {formatEstimatedPages(liveMetrics.totalPages)}
+            </span>
           </span>
           <span className="hidden md:inline">{liveMetrics.readingTime.label}</span>
 

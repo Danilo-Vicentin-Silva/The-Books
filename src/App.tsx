@@ -32,6 +32,14 @@ import {
 } from '@/features/library/libraryMeta'
 import { SkinProvider } from '@/features/skins/SkinProvider'
 import {
+  DEFAULT_DRIVE_FOLDER_NAME,
+  getDriveSession,
+  hasNewerRemoteBackup,
+  pushBackupToDrive,
+  refreshDriveRemoteMeta,
+  subscribeDriveSession,
+} from '@/features/sync/googleDriveArca'
+import {
   TRIM_FORMATS,
   calculateSpineSpec,
   createDefaultTypesettingConfig,
@@ -326,6 +334,9 @@ function StudioContent() {
   const [activeSection, setActiveSection] = useState<StudioSection>('library')
   const [initialWikiEntryId, setInitialWikiEntryId] = useState<string | null>(null)
   const [focusMode, setFocusMode] = useState(false)
+  const [driveSession, setDriveSession] = useState(getDriveSession)
+
+  useEffect(() => subscribeDriveSession(setDriveSession), [])
 
   // Atalho global Ctrl+K / Cmd+K
   useEffect(() => {
@@ -400,6 +411,57 @@ function StudioContent() {
     }, ms)
     return () => window.clearInterval(timer)
   }, [arcaEnabled, arcaIntervalMinutes, arcaMaxKeep])
+
+  // Sincronização automática segura com Google Drive (somente se conectado)
+  const driveAutoSync = Boolean(settings?.arcaDrive?.autoSyncOnConnect)
+  const driveClientId = settings?.arcaDrive?.clientId ?? ''
+  const driveFolderName = settings?.arcaDrive?.folderName ?? DEFAULT_DRIVE_FOLDER_NAME
+  const driveLastSyncAt = settings?.arcaDrive?.lastSyncAt ?? null
+  const driveLastRemoteModifiedAt = settings?.arcaDrive?.lastRemoteModifiedAt ?? null
+  useEffect(() => {
+    if (!driveSession.connected || !driveAutoSync) return
+    const timer = window.setInterval(() => {
+      void (async () => {
+        try {
+          const remoteMeta = await refreshDriveRemoteMeta()
+          if (
+            hasNewerRemoteBackup(
+              remoteMeta,
+              driveLastSyncAt,
+              driveLastRemoteModifiedAt,
+            )
+          ) {
+            return
+          }
+          const payload = await exportStudioBackup()
+          const uploaded = await pushBackupToDrive(
+            JSON.stringify(payload),
+            driveFolderName,
+          )
+          await updateSettings({
+            arcaDrive: {
+              clientId: driveClientId,
+              folderName: driveFolderName,
+              autoSyncOnConnect: driveAutoSync,
+              lastSyncAt: Date.now(),
+              lastRemoteModifiedAt: uploaded.modifiedTime,
+              lastSyncDirection: 'push',
+            },
+          })
+        } catch {
+          // Silencioso em background.
+        }
+      })()
+    }, 5 * 60 * 1000)
+    return () => window.clearInterval(timer)
+  }, [
+    driveSession.connected,
+    driveAutoSync,
+    driveClientId,
+    driveFolderName,
+    driveLastSyncAt,
+    driveLastRemoteModifiedAt,
+  ])
 
   if (!settings) {
     return (
@@ -491,6 +553,35 @@ function StudioContent() {
   const handleQuickBackupArca = async () => {
     const payload = await exportStudioBackup()
     const jsonText = JSON.stringify(payload, null, 2)
+    if (driveSession.connected) {
+      try {
+        const remoteMeta = await refreshDriveRemoteMeta()
+        if (
+          !hasNewerRemoteBackup(
+            remoteMeta,
+            driveLastSyncAt,
+            driveLastRemoteModifiedAt,
+          )
+        ) {
+          const uploaded = await pushBackupToDrive(
+            JSON.stringify(payload),
+            driveFolderName,
+          )
+          await updateSettings({
+            arcaDrive: {
+              clientId: driveClientId,
+              folderName: driveFolderName,
+              autoSyncOnConnect: driveAutoSync,
+              lastSyncAt: Date.now(),
+              lastRemoteModifiedAt: uploaded.modifiedTime,
+              lastSyncDirection: 'push',
+            },
+          })
+        }
+      } catch {
+        // Continua para o backup local mesmo se o Drive falhar.
+      }
+    }
     const desktop = typeof window !== 'undefined' ? window.thebooksDesktop : undefined
     if (desktop) {
       const res = await desktop.writeArcaBackup(jsonText, arcaMaxKeep)
@@ -528,6 +619,8 @@ function StudioContent() {
       activeBook={activeBook}
       activeSection={effectiveSection}
       focusMode={isInFocus}
+      driveConnected={driveSession.connected}
+      driveSyncing={driveSession.status === 'syncing'}
       onExitFocusMode={() => setFocusMode(false)}
       onSelectSection={handleSelectSection}
       onOpenMusic={() => setMusicOpen(true)}
@@ -611,6 +704,7 @@ function StudioContent() {
             activeSkin={settings.activeSkin}
             bookCount={books.length}
             arcaAuto={settings.arcaAuto}
+            arcaDrive={settings.arcaDrive}
             onClose={() => setSettingsOpen(false)}
           />
         </Suspense>
