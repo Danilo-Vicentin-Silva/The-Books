@@ -7,6 +7,7 @@ const GIS_SCRIPT_URL = 'https://accounts.google.com/gsi/client'
 const DRIVE_API_BASE = 'https://www.googleapis.com/drive/v3'
 const DRIVE_UPLOAD_BASE = 'https://www.googleapis.com/upload/drive/v3'
 const FOLDER_MIME = 'application/vnd.google-apps.folder'
+const SESSION_STORAGE_KEY = 'thebooks:driveSession:v1'
 
 export interface DriveBackupMeta {
   id: string
@@ -28,7 +29,27 @@ export interface DriveSessionSnapshot {
   folderId: string | null
   folderName: string
   remoteMeta: DriveBackupMeta | null
+  accountEmail: string | null
+  accountName: string | null
+  expiresAt: number | null
   lastError: string | null
+}
+
+interface PersistedDriveSession {
+  accessToken: string
+  expiresAt: number
+  folderId: string | null
+  folderName: string
+  remoteMeta: DriveBackupMeta | null
+  accountEmail: string | null
+  accountName: string | null
+}
+
+interface DriveAboutApiResponse {
+  user?: {
+    emailAddress?: string
+    displayName?: string
+  }
 }
 
 interface GisTokenResponse {
@@ -39,13 +60,14 @@ interface GisTokenResponse {
 }
 
 interface GisTokenClient {
-  requestAccessToken: (overrideConfig?: { prompt?: string }) => void
+  requestAccessToken: (overrideConfig?: { prompt?: string; hint?: string }) => void
 }
 
 interface GisOAuth2Namespace {
   initTokenClient: (config: {
     client_id: string
     scope: string
+    hint?: string
     callback: (response: GisTokenResponse) => void
     error_callback?: (err: { type?: string; message?: string }) => void
   }) => GisTokenClient
@@ -76,19 +98,96 @@ let accessToken: string | null = null
 let tokenExpiresAt = 0
 let gisLoadPromise: Promise<void> | null = null
 
-let session: DriveSessionSnapshot = {
+const EMPTY_SESSION: DriveSessionSnapshot = {
   status: 'disconnected',
   connected: false,
   folderId: null,
   folderName: DEFAULT_DRIVE_FOLDER_NAME,
   remoteMeta: null,
+  accountEmail: null,
+  accountName: null,
+  expiresAt: null,
   lastError: null,
 }
+
+function clearPersistedSession(): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.removeItem(SESSION_STORAGE_KEY)
+  } catch {
+    // Ignora falhas de armazenamento restrito.
+  }
+}
+
+function savePersistedSession(snapshot: DriveSessionSnapshot): void {
+  if (typeof window === 'undefined') return
+  if (!snapshot.connected || !accessToken || tokenExpiresAt <= Date.now()) {
+    clearPersistedSession()
+    return
+  }
+  const payload: PersistedDriveSession = {
+    accessToken,
+    expiresAt: tokenExpiresAt,
+    folderId: snapshot.folderId,
+    folderName: snapshot.folderName,
+    remoteMeta: snapshot.remoteMeta,
+    accountEmail: snapshot.accountEmail,
+    accountName: snapshot.accountName,
+  }
+  try {
+    window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload))
+  } catch {
+    // Ignora falhas de armazenamento restrito.
+  }
+}
+
+function readPersistedSession(): DriveSessionSnapshot {
+  if (typeof window === 'undefined') return { ...EMPTY_SESSION }
+  try {
+    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY)
+    if (!raw) return { ...EMPTY_SESSION }
+    const parsed = JSON.parse(raw) as Partial<PersistedDriveSession>
+    if (
+      !parsed.accessToken ||
+      typeof parsed.expiresAt !== 'number' ||
+      Date.now() >= parsed.expiresAt - 30_000
+    ) {
+      clearPersistedSession()
+      return { ...EMPTY_SESSION }
+    }
+    accessToken = parsed.accessToken
+    tokenExpiresAt = parsed.expiresAt
+    return {
+      status: 'connected',
+      connected: true,
+      folderId: typeof parsed.folderId === 'string' ? parsed.folderId : null,
+      folderName:
+        typeof parsed.folderName === 'string' && parsed.folderName.trim()
+          ? parsed.folderName
+          : DEFAULT_DRIVE_FOLDER_NAME,
+      remoteMeta: parsed.remoteMeta ?? null,
+      accountEmail:
+        typeof parsed.accountEmail === 'string' ? parsed.accountEmail : null,
+      accountName:
+        typeof parsed.accountName === 'string' ? parsed.accountName : null,
+      expiresAt: parsed.expiresAt,
+      lastError: null,
+    }
+  } catch {
+    clearPersistedSession()
+    return { ...EMPTY_SESSION }
+  }
+}
+
+let session: DriveSessionSnapshot = readPersistedSession()
 
 const listeners = new Set<SessionListener>()
 
 function emit(patch: Partial<DriveSessionSnapshot>): DriveSessionSnapshot {
   session = { ...session, ...patch }
+  if (session.connected) {
+    savePersistedSession(session)
+  }
   listeners.forEach((listener) => {
     try {
       listener(session)
@@ -112,11 +211,15 @@ function isTokenValid(): boolean {
 function clearToken(status: DriveConnectionStatus, lastError: string | null) {
   accessToken = null
   tokenExpiresAt = 0
+  clearPersistedSession()
   emit({
     status,
     connected: false,
     folderId: null,
     remoteMeta: null,
+    accountEmail: null,
+    accountName: null,
+    expiresAt: null,
     lastError,
   })
 }
@@ -296,9 +399,34 @@ async function getDriveBackupMeta(folderId: string): Promise<DriveBackupMeta | n
   return mapFileMeta(data.files?.[0])
 }
 
+async function fetchDriveAccountInfo(): Promise<{
+  email: string | null
+  name: string | null
+}> {
+  try {
+    const res = await driveFetch(
+      `${DRIVE_API_BASE}/about?fields=user(emailAddress,displayName)`,
+    )
+    if (!res.ok) return { email: null, name: null }
+    const data = (await res.json()) as DriveAboutApiResponse
+    return {
+      email: data.user?.emailAddress?.trim() || null,
+      name: data.user?.displayName?.trim() || null,
+    }
+  } catch {
+    return { email: null, name: null }
+  }
+}
+
+export interface ConnectDriveOptions {
+  hintEmail?: string | null
+  forceAccountPicker?: boolean
+}
+
 export async function connectGoogleDrive(
   clientId: string,
   folderName: string = DEFAULT_DRIVE_FOLDER_NAME,
+  options?: ConnectDriveOptions,
 ): Promise<DriveSessionSnapshot> {
   const trimmedClientId = clientId.trim()
   const safeFolder = folderName.trim() || DEFAULT_DRIVE_FOLDER_NAME
@@ -318,10 +446,15 @@ export async function connectGoogleDrive(
       throw new Error('API OAuth2 do Google indisponível no navegador.')
     }
 
+    const hintEmail = options?.forceAccountPicker
+      ? undefined
+      : options?.hintEmail?.trim() || undefined
+
     const tokenResp = await new Promise<GisTokenResponse>((resolve, reject) => {
       const client = oauth2.initTokenClient({
         client_id: trimmedClientId,
         scope: DRIVE_SCOPE,
+        ...(hintEmail ? { hint: hintEmail } : {}),
         callback: (response) => {
           if (response.error || !response.access_token) {
             reject(
@@ -344,14 +477,20 @@ export async function connectGoogleDrive(
           )
         },
       })
-      client.requestAccessToken({ prompt: '' })
+      client.requestAccessToken({
+        prompt: options?.forceAccountPicker ? 'select_account' : '',
+        ...(hintEmail ? { hint: hintEmail } : {}),
+      })
     })
 
     accessToken = tokenResp.access_token ?? null
     const expiresSec = Math.max(60, Number(tokenResp.expires_in ?? 3600))
     tokenExpiresAt = Date.now() + expiresSec * 1000
 
-    const folderId = await ensureDriveArcaFolder(safeFolder)
+    const [folderId, accountInfo] = await Promise.all([
+      ensureDriveArcaFolder(safeFolder),
+      fetchDriveAccountInfo(),
+    ])
     const remoteMeta = await getDriveBackupMeta(folderId)
 
     return emit({
@@ -360,6 +499,9 @@ export async function connectGoogleDrive(
       folderId,
       folderName: safeFolder,
       remoteMeta,
+      accountEmail: accountInfo.email,
+      accountName: accountInfo.name,
+      expiresAt: tokenExpiresAt,
       lastError: null,
     })
   } catch (err) {

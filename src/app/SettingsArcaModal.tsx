@@ -130,6 +130,7 @@ export function SettingsArcaModal({
     lastSyncAt: arcaDrive?.lastSyncAt ?? null,
     lastRemoteModifiedAt: arcaDrive?.lastRemoteModifiedAt ?? null,
     lastSyncDirection: arcaDrive?.lastSyncDirection ?? null,
+    lastAccountEmail: arcaDrive?.lastAccountEmail ?? null,
   }
 
   const [clientIdDraft, setClientIdDraft] = useState(driveConfig.clientId)
@@ -199,14 +200,22 @@ export function SettingsArcaModal({
     }
   }
 
-  const handleConnectDrive = async () => {
+  const handleConnectDrive = async (forceAccountPicker = false) => {
     setDriveBusy(true)
     setDriveNotice(null)
     const cleanClientId = clientIdDraft.trim()
     const cleanFolder = folderNameDraft.trim() || DEFAULT_DRIVE_FOLDER_NAME
     patchArcaDrive({ clientId: cleanClientId, folderName: cleanFolder })
     try {
-      const snap = await connectGoogleDrive(cleanClientId, cleanFolder)
+      const snap = await connectGoogleDrive(cleanClientId, cleanFolder, {
+        hintEmail: driveConfig.lastAccountEmail,
+        forceAccountPicker,
+      })
+      patchArcaDrive({
+        clientId: cleanClientId,
+        folderName: cleanFolder,
+        lastAccountEmail: snap.accountEmail ?? driveConfig.lastAccountEmail ?? null,
+      })
       if (
         hasNewerRemoteBackup(
           snap.remoteMeta,
@@ -221,7 +230,7 @@ export function SettingsArcaModal({
       } else {
         setDriveNotice({
           kind: 'ok',
-          text: `Google Drive conectado à pasta "${snap.folderName}".`,
+          text: `Google Drive conectado${snap.accountEmail ? ` (${snap.accountEmail})` : ''} à pasta "${snap.folderName}".`,
         })
       }
     } catch (err) {
@@ -907,21 +916,39 @@ export function SettingsArcaModal({
                 Sincronização direta do seu aparelho com o seu Google Drive (sem servidor
                 externo). Nenhuma requisição ao Google é feita até você clicar em conectar.
               </p>
-              <button
-                type="button"
-                disabled={driveBusy || driveSession.status === 'connecting'}
-                onClick={() => void handleConnectDrive()}
-                className="flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
-                style={{
-                  backgroundColor: 'var(--accent-primary)',
-                  color: 'var(--ink-on-accent)',
-                }}
-              >
-                <Cloud className="h-3.5 w-3.5" />
-                {driveSession.status === 'connecting'
-                  ? 'Conectando...'
-                  : 'Conectar Google Drive'}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={driveBusy || driveSession.status === 'connecting'}
+                  onClick={() => void handleConnectDrive(false)}
+                  className="flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
+                  style={{
+                    backgroundColor: 'var(--accent-primary)',
+                    color: 'var(--ink-on-accent)',
+                  }}
+                >
+                  <Cloud className="h-3.5 w-3.5" />
+                  {driveSession.status === 'connecting'
+                    ? 'Conectando...'
+                    : driveConfig.lastAccountEmail
+                      ? `Reconectar (${driveConfig.lastAccountEmail})`
+                      : 'Conectar Google Drive'}
+                </button>
+                {driveConfig.lastAccountEmail ? (
+                  <button
+                    type="button"
+                    disabled={driveBusy || driveSession.status === 'connecting'}
+                    onClick={() => void handleConnectDrive(true)}
+                    className="flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium disabled:opacity-50"
+                    style={{
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--ink-secondary)',
+                    }}
+                  >
+                    Usar outra conta
+                  </button>
+                ) : null}
+              </div>
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -933,6 +960,17 @@ export function SettingsArcaModal({
                   color: 'var(--ink-secondary)',
                 }}
               >
+                <p>
+                  Conta:{' '}
+                  <span
+                    className="font-mono-meta"
+                    style={{ color: 'var(--ink-primary)' }}
+                  >
+                    {driveSession.accountEmail ??
+                      driveConfig.lastAccountEmail ??
+                      'Conta conectada'}
+                  </span>
+                </p>
                 <p>
                   Arquivo:{' '}
                   <span
@@ -1072,6 +1110,18 @@ export function SettingsArcaModal({
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   Verificar
+                </button>
+                <button
+                  type="button"
+                  disabled={driveBusy}
+                  onClick={() => void handleConnectDrive(true)}
+                  className="flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium disabled:opacity-50"
+                  style={{
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--ink-secondary)',
+                  }}
+                >
+                  Trocar conta
                 </button>
                 <button
                   type="button"

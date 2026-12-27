@@ -45,6 +45,7 @@ interface StudioLayoutProps {
   focusMode: boolean
   driveConnected?: boolean
   driveSyncing?: boolean
+  driveAccountEmail?: string | null
   hasDriveClientId?: boolean
   hasPendingDriveChanges?: boolean
   onDriveQuickAction?: () => void
@@ -83,6 +84,7 @@ export function StudioLayout({
   focusMode,
   driveConnected = false,
   driveSyncing = false,
+  driveAccountEmail = null,
   hasDriveClientId = false,
   hasPendingDriveChanges = false,
   onDriveQuickAction,
@@ -527,9 +529,9 @@ export function StudioLayout({
                 driveSyncing
                   ? 'Sincronizando com o Google Drive...'
                   : driveConnected && hasPendingDriveChanges
-                    ? 'Alterações locais pendentes — clique para enviar ao Google Drive agora'
+                    ? `Alterações locais pendentes${driveAccountEmail ? ` (${driveAccountEmail})` : ''} — clique para enviar ao Google Drive agora`
                     : driveConnected
-                      ? 'Google Drive sincronizado — abrir A Arca'
+                      ? `Google Drive sincronizado${driveAccountEmail ? ` (${driveAccountEmail})` : ''} — abrir A Arca`
                       : 'Alterações locais não enviadas ao Google Drive — clique para conectar e sincronizar'
               }
               aria-label="Sincronização Google Drive"

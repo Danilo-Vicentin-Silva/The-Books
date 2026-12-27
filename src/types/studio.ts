@@ -721,6 +721,7 @@ export interface ArcaDriveConfig {
   lastSyncAt?: number | null
   lastRemoteModifiedAt?: string | null
   lastSyncDirection?: 'push' | 'pull' | null
+  lastAccountEmail?: string | null
 }
 
 export interface AppSettings {

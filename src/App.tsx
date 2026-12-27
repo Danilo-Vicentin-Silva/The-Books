@@ -431,6 +431,8 @@ function StudioContent() {
   const driveFolderName = settings?.arcaDrive?.folderName ?? DEFAULT_DRIVE_FOLDER_NAME
   const driveLastSyncAt = settings?.arcaDrive?.lastSyncAt ?? null
   const driveLastRemoteModifiedAt = settings?.arcaDrive?.lastRemoteModifiedAt ?? null
+  const driveAccountEmail =
+    settings?.arcaDrive?.lastAccountEmail ?? driveSession.accountEmail ?? null
   const hasPendingDriveChanges = lastLocalEditAt > (driveLastSyncAt ?? 0) + 1500
   useEffect(() => {
     if (!driveSession.connected || !driveAutoSync || !hasPendingDriveChanges) return
@@ -463,6 +465,7 @@ function StudioContent() {
               lastSyncAt: syncedAt,
               lastRemoteModifiedAt: uploaded.modifiedTime,
               lastSyncDirection: 'push',
+              lastAccountEmail: driveAccountEmail,
             },
           })
         } catch {
@@ -480,6 +483,7 @@ function StudioContent() {
     driveFolderName,
     driveLastSyncAt,
     driveLastRemoteModifiedAt,
+    driveAccountEmail,
   ])
 
   if (!settings) {
@@ -596,6 +600,7 @@ function StudioContent() {
               lastSyncAt: syncedAt,
               lastRemoteModifiedAt: uploaded.modifiedTime,
               lastSyncDirection: 'push',
+              lastAccountEmail: driveAccountEmail,
             },
           })
         }
@@ -669,6 +674,7 @@ function StudioContent() {
           lastSyncAt: syncedAt,
           lastRemoteModifiedAt: uploaded.modifiedTime,
           lastSyncDirection: 'push',
+          lastAccountEmail: driveAccountEmail,
         },
       })
       showDriveToast('Sincronizado com o Google Drive')
@@ -692,6 +698,7 @@ function StudioContent() {
       focusMode={isInFocus}
       driveConnected={driveSession.connected}
       driveSyncing={driveSession.status === 'syncing'}
+      driveAccountEmail={driveSession.accountEmail ?? driveAccountEmail}
       hasDriveClientId={hasDriveClientId}
       hasPendingDriveChanges={hasPendingDriveChanges}
       onDriveQuickAction={() => void handleTopbarDriveAction()}
